@@ -45,8 +45,9 @@ l'Europe**, pas la violence brute du conflit. La gravité absolue complète la l
 
 ## État actuel
 
+- **100 % TypeScript** : workspace pnpm — API Fastify (`packages/server`) et front Vite (`packages/web`)
 - 27 incidents sourcés (2014 → 2025), enrichis acteur / traités / trajectoires
-- 57 tests unitaires (scoring, API, migration, ingestion, erreurs de staging)
+- 60 tests unitaires vitest (scoring, API, migration, ingestion, erreurs de staging)
 - Base auto-réparatrice : réinsertion du seed + rescore au démarrage, migrations de colonnes automatiques
 - Ingestion GDELT opérationnelle sans compte (retry 429, support Retry-After, corps non JSON géré) ;
   ACLED prêt (envoyer `ACLED_EMAIL` + `ACLED_KEY` ou `ACLED_PASSWORD`)

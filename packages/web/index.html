@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opérations de la Russie en Europe</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon"><i data-lucide="radar"></i></div>
+    <div>
+      <h1>Opérations de la Russie en Europe
+        <span class="badge-status"><span class="pulse"></span>ANALYSE 2010 → aujourd'hui</span>
+      </h1>
+      <p class="subtitle">Incidents sourcés · indice de gravité /10 · attribution graduée · sources vérifiées</p>
+    </div>
+  </div>
+  <div id="kpis" class="kpi-strip"></div>
+  <div class="actions">
+    <button id="btn-toggle-sidebar" class="btn btn-ghost icon-only" title="Filtres & journal"><i data-lucide="sliders-horizontal"></i></button>
+    <button id="btn-toggle-analytics" class="btn btn-ghost" title="Panneau analytique & graphiques"><i data-lucide="bar-chart-3"></i> <span class="btn-label">Analyses</span></button>
+    <button id="btn-open-compare" class="btn btn-ghost" title="Comparer deux incidents côte à côte"><i data-lucide="columns-2" class="amber"></i> <span class="btn-label">Comparer</span> <span id="compare-count-badge" class="count-badge">0/2</span></button>
+    <button id="f-export" class="btn btn-outline" title="Exporter les incidents filtrés en JSON"><i data-lucide="download"></i> <span class="btn-label">Export JSON</span></button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside id="filters">
+    <div class="filters-scroll">
+      <div class="search-wrap">
+        <i data-lucide="search" class="search-icon"></i>
+        <input id="f-search" type="search" placeholder="Rechercher (Novitchok, câble, GRU…)">
+      </div>
+
+      <div class="section-head">
+        <span>Scénarios d'analyse rapides</span>
+        <button id="f-reset" class="link-btn"><i data-lucide="rotate-ccw"></i> Réinitialiser</button>
+      </div>
+      <div id="presets">
+        <button data-preset="eu-nato" title="UE/OTAN, gravité ≥ 4">🛡️ Menaces UE/OTAN</button>
+        <button data-preset="lethal" title="Incidents avec décès">💀 Frappes & cas létaux</button>
+        <button data-preset="gru-fsb" title="Recherche GRU">🕵️ Opérations GRU / FSB</button>
+        <button data-preset="air" title="Domaine militaire (drones, incursions)">✈️ Aérien & drones</button>
+      </div>
+
+      <h2>Filtres</h2>
+      <div class="grid-2">
+        <label>Domaine
+          <select id="f-domain"><option value="">Tous</option></select>
+        </label>
+        <label>Attribution
+          <select id="f-attribution"><option value="">Toutes</option></select>
+        </label>
+      </div>
+      <label>Zone
+        <select id="f-zone"><option value="">Toutes</option></select>
+      </label>
+      <label>Gravité minimale : <span id="f-score-val" class="mono accent">0</span> / 10
+        <input type="range" id="f-score" min="0" max="10" step="0.5" value="0">
+      </label>
+      <div class="range-block">
+        <div class="range-head">
+          <span>Fenêtre temporelle</span>
+          <span id="year-label" class="mono accent">2010 — 2026</span>
+        </div>
+        <div class="grid-2">
+          <label>Début <input type="range" id="f-since" min="2010" max="2026" step="1" value="2010"></label>
+          <label>Fin <input type="range" id="f-until" min="2010" max="2026" step="1" value="2026"></label>
+        </div>
+        <label class="checkbox">Cas létaux uniquement
+          <input type="checkbox" id="f-lethal">
+        </label>
+      </div>
+    </div>
+
+    <div class="list-head">
+      <span>Journal chronologique</span>
+      <span id="list-count" class="mono">0 entrée(s)</span>
+    </div>
+    <div id="incident-list"></div>
+  </aside>
+
+  <main id="map-wrap">
+    <div class="map-area">
+    <div id="map"></div>
+    <div class="map-controls">
+      <div class="basemap-switch">
+        <button id="btn-basemap-esri" class="active">Esri Dark</button>
+        <button id="btn-basemap-osm">OSM Dark</button>
+      </div>
+      <button id="btn-toggle-trajectories" class="btn-map" title="Afficher/masquer les trajectoires"><i data-lucide="route" class="orange"></i> Trajectoires : ON</button>
+      <button id="btn-toggle-infra" class="btn-map" title="Afficher/masquer les infrastructures critiques"><i data-lucide="cable" class="sky"></i> Infrastructures : ON</button>
+      <button id="btn-reset-view" class="btn-map" title="Recentrer sur l'Europe"><i data-lucide="maximize-2"></i> <span class="btn-label">Vue Europe</span></button>
+    </div>
+    <div id="legend"></div>
+    </div>
+
+    <section id="analytics-panel" class="hidden">
+      <div class="analytics-head">
+        <span><i data-lucide="bar-chart-3"></i> Analyse statistique — cliquer sur une colonne pour filtrer</span>
+        <button id="btn-close-analytics" class="link-btn">Masquer <i data-lucide="chevron-down"></i></button>
+      </div>
+      <div class="analytics-grid">
+        <div class="chart-card">
+          <div class="chart-title">Incidents par année (Militaire vs autres domaines)</div>
+          <div class="chart-box"><canvas id="chart-by-year"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Attribution × niveau de gravité</div>
+          <div class="chart-box"><canvas id="chart-attr-sev"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="compare-modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span><i data-lucide="columns-2" class="amber"></i> Comparateur côte à côte</span>
+      <button id="btn-close-compare" class="icon-btn" title="Fermer"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-selects">
+      <label>Incident A <select id="compare-select-a"></select></label>
+      <label>Incident B <select id="compare-select-b"></select></label>
+    </div>
+    <div id="compare-body" class="modal-body"></div>
+  </div>
+</div>
+
+<aside id="detail-drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="drawer-head-text">
+      <span id="d-kicker" class="drawer-kicker mono"></span>
+      <h2 id="d-title"></h2>
+    </div>
+    <button id="btn-close-drawer" class="icon-btn" title="Fermer"><i data-lucide="x"></i></button>
+  </div>
+  <div class="drawer-body" id="d-body"></div>
+</aside>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

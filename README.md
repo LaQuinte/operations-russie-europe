@@ -2,39 +2,55 @@
 
 Application MVP : carte interactive des incidents attribués (ou suspectés) à la Russie
 en Europe et à ses abords depuis 2010, avec base de données sourcée et indice de gravité
-automatique.
+automatique. **100 % TypeScript**, géré par **pnpm** (workspace `server` + `web`).
 
 ## Démarrage
 
 ```bash
-pip install -r requirements.txt
-python -m app.seed            # crée data/app.db et insère le jeu de données initial
-uvicorn app.main:app --reload
-# → http://localhost:8000
+pnpm install
+pnpm build          # typecheck + build du front (packages/web/dist)
+pnpm start          # API + front sur http://localhost:8000
+```
+
+Développement :
+
+```bash
+pnpm dev            # serveur (tsx watch, :8000) + front Vite (:5173, proxy /api)
 ```
 
 Tests :
 
 ```bash
-python -m pytest
+pnpm test           # vitest (60 tests : scoring, API, migration, ingestion, staging)
+```
+
+Base de données :
+
+```bash
+pnpm seed           # crée data/app.db et insère le jeu de données initial
+pnpm seed -- --rescore   # recalcule tous les scores
 ```
 
 ## Structure
 
 ```
-app/
-  taxonomy.py     taxonomie (domaines, méthodes, zones, attributions)
-  scoring.py      calcul de l'indice de gravité
-  db.py           schéma SQLite (conçu pour migrer vers PostgreSQL/PostGIS)
-  seed_data.py    jeu de données initial sourcé (27 incidents, 2014→2025, enrichis :
-                  acteur présumé, traités violés, trajectoires)
-  main.py         API FastAPI (/api/incidents, /api/incidents.geojson, /api/stats)
-  seed.py         script d'initialisation (réinsertion + rescore automatiques au démarrage)
-static/           carte Leaflet sombre : panneau latéral (recherche, presets, fenêtre
-                  temporelle, journal), dossier de détail latéral, graphiques Chart.js
-                  (cliquer sur une colonne filtre la carte), trajectoires, couche
-                  infrastructures critiques, comparateur côte à côte, export JSON
-tests/            tests unitaires du scoring, de l'API et de l'ingestion
+packages/
+  server/                 API Fastify + SQLite (better-sqlite3), tests vitest
+    src/
+      taxonomy.ts         taxonomie (domaines, méthodes, zones, attributions)
+      scoring.ts          calcul de l'indice de gravité
+      db.ts               schéma SQLite (conçu pour migrer vers PostgreSQL/PostGIS)
+      seedData.ts         jeu de données initial sourcé (27 incidents, 2014→2025, enrichis :
+                          acteur présumé, traités violés, trajectoires)
+      server.ts           API (/api/incidents, /api/incidents/geojson, /api/stats)
+      seed.ts, seedCli.ts initialisation (réinsertion + rescore automatiques au démarrage)
+      ingest/             connecteurs GDELT (sans compte) et ACLED (clé ou OAuth), CLI
+    tests/                tests unitaires (vitest)
+  web/                    front Vite + TypeScript (Leaflet, Chart.js, lucide)
+    src/main.ts           carte sombre : panneau latéral (recherche, presets, fenêtre
+                          temporelle, journal), dossier de détail latéral, graphiques
+                          Chart.js (cliquer sur une colonne filtre la carte), trajectoires,
+                          couche infrastructures critiques, comparateur côte à côte, export JSON
 ```
 
 ## Taxonomie
@@ -73,8 +89,6 @@ Score final = Score brut × multiplicateur d'attribution
 | W_escalade | +2 si interception armée, activation de l'Article 4 OTAN, ou violation d'un traité majeur |
 | Multiplicateur | ×1.0 justice · ×0.95 officiel · ×0.7 faisceau d'indices · ×0.6 contesté |
 
-Le score est recalculable à tout moment (voir `python -m app.seed --rescore`) :
-
 Deux indices sont calculés pour chaque incident :
 
 - **Gravité Europe** (`score`) : formule complète ci-dessus, mesure la menace pesant
@@ -82,8 +96,10 @@ Deux indices sont calculés pour chaque incident :
 - **Gravité absolue** (`absolute_score`) : `min(10, 2 + W_humain + W_escalade) × multiplicateur`,
   sans W_zone — mesure la gravité intrinsèque de l'acte (MH17 et Boutcha y rejoignent
   le niveau des assassinats en Europe).
-un incident « suspecté » requalifié « confirmé » voit sa gravité actualisée,
-ce qui préserve l'objectivité dans le temps.
+
+Le score est recalculable à tout moment (`pnpm seed -- --rescore`) : un incident
+« suspecté » requalifié « confirmé » voit sa gravité actualisée, ce qui préserve
+l'objectivité dans le temps.
 
 ## Sources
 
@@ -101,7 +117,7 @@ domaine, la méthode, la zone et l'attribution avant promotion.
 
 ```
 # Collecter les candidats (GDELT, sans clé ni compte)
-python -m app.ingest --source gdelt --timespan 7d --max 50
+pnpm ingest --source gdelt --timespan 7d --max 50
 
 # Revoir la file (ou via GET /api/staging)
 sqlite3 data/app.db "SELECT id, title, source_url FROM staging_incidents WHERE status='pending'"
@@ -113,19 +129,19 @@ curl -X POST localhost:8000/api/staging/12/validate \
 curl -X POST localhost:8000/api/staging/13/reject
 ```
 
-- **GDELT DOC 2.0** (`app/ingest/gdelt.py`) : index mondial d'articles de presse,
-  requête par défaut centrée Russie × actions hybrides × Europe. Personnalisable
-  via `--query`. Un article est un *lead*, pas un incident : la validation est
-  obligatoire.
-- **ACLED** (`app/ingest/acled.py`) : incidents armés structurés et géolocalisés.
-  Nécessite un compte gratuit (https://acleddata.com/register/) puis :
+- **GDELT DOC 2.0** (`packages/server/src/ingest/gdelt.ts`) : index mondial d'articles
+  de presse, requête par défaut centrée Russie × actions hybrides × Europe.
+  Personnalisable via `--query`. Un article est un *lead*, pas un incident :
+  la validation est obligatoire.
+- **ACLED** (`packages/server/src/ingest/acled.ts`) : incidents armés structurés et
+  géolocalisés. Nécessite un compte gratuit (https://acleddata.com/register/) puis :
 
   ```
   export ACLED_EMAIL="vous@exemple.fr"
   export ACLED_KEY="votre-cle-d-acces"        # clé visible dans votre espace ACLED
   # ou : export ACLED_PASSWORD="..."          # mode OAuth (token demandé à chaque exécution)
 
-  python -m app.ingest --source acled --timespan 30d
+  pnpm ingest --source acled --timespan 30d
   ```
 
   Seuls les événements impliquant un acteur russe (actor1/actor2) sont stagés,
@@ -142,8 +158,8 @@ curl -X POST localhost:8000/api/staging/13/reject
 ## Feuille de route
 
 1. Migration SQLite → PostgreSQL/PostGIS (le schéma est prêt pour PostGIS).
-2. Connecteurs d'ingestion : ACLED (API), EUvsDisinfo (dataset), GPSJam (grille
-   journalière), flux RSS des ministères et procureurs.
+2. Connecteurs d'ingestion : EUvsDisinfo (dataset), GPSJam (grille journalière),
+   flux RSS des ministères et procureurs.
 3. Table `attribution_history` pour tracer l'évolution des attributions.
 4. Détection de doublons (même incident rapporté par plusieurs sources).
 5. Prise en charge des incidents sans coordonnée précise (polylignes / zones).

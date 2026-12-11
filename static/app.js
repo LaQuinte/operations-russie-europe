@@ -21,9 +21,44 @@ const ZONE_LABELS = {
 };
 
 const map = L.map("map").setView([52, 20], 4);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-}).addTo(map);
+
+const esriBase = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  { attribution: "Tuiles © Esri — Source: USGS, Esri, TANA, NOAA", maxZoom: 16 }
+).addTo(map);
+const esriRef = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+  { maxZoom: 16 }
+).addTo(map);
+
+const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "© OpenStreetMap",
+  maxZoom: 19,
+});
+osm.on("tileload", (e) => e.tile.classList.add("osm-dark"));
+
+const darkMode = { enabled: true };
+const LAYER_LABEL = () => (darkMode.enabled ? "Passer en clair (OSM)" : "Repasser en sombre (Esri)");
+const toggleControl = L.control({ position: "topright" });
+toggleControl.onAdd = () => {
+  const btn = L.DomUtil.create("button", "layer-toggle");
+  btn.textContent = LAYER_LABEL();
+  btn.addEventListener("click", () => {
+    darkMode.enabled = !darkMode.enabled;
+    if (darkMode.enabled) {
+      map.removeLayer(osm);
+      esriBase.addTo(map);
+      esriRef.addTo(map);
+    } else {
+      map.removeLayer(esriBase);
+      map.removeLayer(esriRef);
+      osm.addTo(map);
+    }
+    btn.textContent = LAYER_LABEL();
+  });
+  return btn;
+};
+toggleControl.addTo(map);
 
 const layerGroup = L.layerGroup().addTo(map);
 

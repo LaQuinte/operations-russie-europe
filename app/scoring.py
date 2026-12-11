@@ -1,4 +1,4 @@
-"""Indice de gravité : Score = min(5, 1 + W_zone + W_humain + W_escalade) × attribution."""
+"""Indice de gravité : Score = min(10, 2 + W_zone + W_humain + W_escalade) × attribution."""
 
 from . import taxonomy
 
@@ -11,11 +11,11 @@ def w_zone(zone: str) -> float:
 
 def w_humain(dead: int, wounded: int, critical_damage: bool) -> float:
     if dead > 10:
-        return 2.0
+        return 6.0
     if dead > 0:
-        return 2.0
+        return 4.0
     if wounded > 0 or critical_damage:
-        return 1.0
+        return 2.0
     return 0.0
 
 
@@ -25,7 +25,7 @@ def w_escalade(escalations: list[str]) -> float:
     unknown = set(escalations) - set(taxonomy.ESCALATION_FLAGS)
     if unknown:
         raise ValueError(f"Flags d'escalade inconnus : {sorted(unknown)}")
-    return 1.0
+    return 2.0
 
 
 def attribution_multiplier(attribution: str) -> float:
@@ -44,13 +44,13 @@ def compute_score(
 ) -> dict:
     """Calcule l'indice de gravité d'un incident.
 
-    Retourne le score brut (plafonné à 5) et le score final pondéré par la
+    Retourne le score brut (plafonné à 10) et le score final pondéré par la
     confiance d'attribution, plus le détail des composantes pour l'audit.
     """
     w_z = w_zone(zone)
     w_h = w_humain(dead, wounded, critical_damage)
     w_e = w_escalade(escalations)
-    raw = min(taxonomy.MAX_SCORE, 1.0 + w_z + w_h + w_e)
+    raw = min(taxonomy.MAX_SCORE, 2.0 + w_z + w_h + w_e)
     m = attribution_multiplier(attribution)
     return {
         "raw_score": round(raw, 2),

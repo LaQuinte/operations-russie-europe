@@ -156,9 +156,9 @@ def stats():
 @app.get("/api/scoring")
 def scoring_doc():
     return {
-        "formula": "Score = min(5, 1 + W_zone + W_humain + W_escalade) × multiplicateur",
+        "formula": "Score = min(10, 2 + W_zone + W_humain + W_escalade) × multiplicateur",
         "zones": {k: v["weight"] for k, v in scoring.taxonomy.ZONES.items()},
-        "human": {"aucun": 0, "blesses_ou_critique": 1, "deces": 2},
+        "human": {"aucun": 0, "blesses_ou_critique": 2, "deces": 4, "plus_de_10_deces": 6},
         "escalation_flags": scoring.taxonomy.ESCALATION_FLAGS,
         "attribution_multipliers": {
             k: v["multiplier"] for k, v in ATTRIBUTION_LEVELS.items()

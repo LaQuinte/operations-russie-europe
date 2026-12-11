@@ -63,16 +63,16 @@ toggleControl.addTo(map);
 const layerGroup = L.layerGroup().addTo(map);
 
 function scoreColor(score) {
-  if (score >= 4) return "#8b0000";
-  if (score >= 3) return "#d62728";
-  if (score >= 2) return "#f39c12";
+  if (score >= 8) return "#8b0000";
+  if (score >= 6) return "#d62728";
+  if (score >= 4) return "#f39c12";
   return "#f1c40f";
 }
 
 function circleMarker(feature) {
   const s = feature.properties.score;
   return L.circleMarker(feature.properties.coords, {
-    radius: 6 + s * 2.5,
+    radius: 6 + s * 1.25,
     color: "#333",
     weight: 1,
     fillColor: scoreColor(s),
@@ -93,7 +93,7 @@ function popupHtml(feature) {
     <p>${p.description}</p>
     <p class="meta">${DOMAINS[p.domain]?.label || p.domain} / ${p.method}<br>
     ${ZONE_LABELS[p.zone] || p.zone} · ${human} · ${ATTRIBUTION_LABELS[p.attribution] || p.attribution}${esc}</p>
-    <p class="score" style="background:${scoreColor(p.score)}">Gravité : ${p.score.toFixed(2)} / 5</p>
+    <p class="score" style="background:${scoreColor(p.score)}">Gravité : ${p.score.toFixed(2)} / 10</p>
     ${sources ? `<p class="meta">Sources : ${sources}</p>` : ""}
   </div>`;
 }

@@ -58,15 +58,15 @@ alliance) > `faisceau_d_indices` > `dispute` (attribution contestée / aucune).
 Formule pondérée appliquée automatiquement à l'insertion :
 
 ```
-Score brut = min(5, 1 + W_zone + W_humain + W_escalade)
+Score brut = min(10, 2 + W_zone + W_humain + W_escalade)
 Score final = Score brut × multiplicateur d'attribution
 ```
 
 | Composante | Valeurs |
 |---|---|
-| W_zone | +0 zone de conflit actif (Ukraine) · +1 pays tiers hors UE/OTAN · +1.5 espace aérien/maritime/territoire UE ou OTAN |
-| W_humain | +0 aucun · +1 blessés ou dégâts matériels critiques · +2 1er décès civil en pays tiers ou >10 décès en zone de guerre |
-| W_escalade | +1 si interception armée, activation de l'Article 4 OTAN, ou violation d'un traité majeur |
+| W_zone | +0 zone de conflit actif (Ukraine) · +2 pays tiers hors UE/OTAN · +3 espace aérien/maritime/territoire UE ou OTAN |
+| W_humain | +0 aucun · +2 blessés ou dégâts matériels critiques · +4 au moins 1 mort · +6 plus de 10 morts (MH17, Boutcha…) |
+| W_escalade | +2 si interception armée, activation de l'Article 4 OTAN, ou violation d'un traité majeur |
 | Multiplicateur | ×1.0 justice · ×0.95 officiel · ×0.7 faisceau d'indices · ×0.6 contesté |
 
 Le score est recalculable à tout moment (voir `python -m app.seed --rescore`) :

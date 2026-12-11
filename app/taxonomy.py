@@ -44,11 +44,11 @@ ZONES = {
         "label": "Zone de conflit actif (Ukraine, territoires occupés)",
     },
     "third_country": {
-        "weight": 1.0,
+        "weight": 2.0,
         "label": "Pays tiers hors UE/OTAN (Moldavie, Serbie…)",
     },
     "nato_eu": {
-        "weight": 1.5,
+        "weight": 3.0,
         "label": "Territoire, espace aérien ou maritime UE/OTAN",
     },
 }
@@ -68,4 +68,4 @@ ESCALATION_FLAGS = {
     "violation_traite": "Violation d'un traité majeur (Chicago, UNCLOS…)",
 }
 
-MAX_SCORE = 5.0
+MAX_SCORE = 10.0

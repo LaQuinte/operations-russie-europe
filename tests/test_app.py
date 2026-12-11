@@ -21,26 +21,32 @@ def client():
 class TestScoring:
     def test_base(self):
         r = scoring.compute_score("conflict", 0, 0, False, [], "justice")
-        assert r["raw_score"] == 1.0
+        assert r["raw_score"] == 2.0
 
     def test_assassinat_allemagne(self):
         r = scoring.compute_score("nato_eu", 1, 0, False, [], "justice")
-        assert r["components"] == {"W_zone": 1.5, "W_humain": 2.0, "W_escalade": 0.0}
-        assert r["raw_score"] == 4.5
+        assert r["components"] == {"W_zone": 3.0, "W_humain": 4.0, "W_escalade": 0.0}
+        assert r["raw_score"] == 9.0
+
+    def test_massacre_zone_conflit(self):
+        r = scoring.compute_score("conflict", 458, 0, False, [], "officiel")
+        assert r["components"] == {"W_zone": 0.0, "W_humain": 6.0, "W_escalade": 0.0}
+        assert r["raw_score"] == 8.0
+        assert r["score"] == round(8.0 * 0.95, 2)
 
     def test_incursion_drones_pologne(self):
         r = scoring.compute_score("nato_eu", 0, 0, False, ["interception_armee", "article_4_otan"], "officiel")
-        assert r["raw_score"] == 3.5
-        assert r["score"] == round(3.5 * 0.95, 2)
+        assert r["raw_score"] == 7.0
+        assert r["score"] == round(7.0 * 0.95, 2)
 
-    def test_plafond_a_5(self):
+    def test_plafond_a_10(self):
         r = scoring.compute_score("nato_eu", 15, 20, True, ["article_4_otan"], "justice")
-        assert r["raw_score"] == 5.0
+        assert r["raw_score"] == 10.0
 
     def test_multiplicateur_attribution(self):
         confirmed = scoring.compute_score("nato_eu", 2, 0, False, [], "justice")
         disputed = scoring.compute_score("nato_eu", 2, 0, False, [], "dispute")
-        assert disputed["score"] < confirmed["score"] == 4.5
+        assert disputed["score"] < confirmed["score"] == 9.0
 
     def test_zone_invalide(self):
         with pytest.raises(ValueError):
@@ -79,4 +85,4 @@ class TestApi:
 
     def test_scoring_doc(self, client):
         data = client.get("/api/scoring").json()
-        assert data["max_score"] == 5
+        assert data["max_score"] == 10

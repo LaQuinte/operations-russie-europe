@@ -1,0 +1,497 @@
+"""Jeu de données initial : incidents notables attribués (ou suspectés) à la
+Russie en Europe, 2010 → aujourd'hui. Chaque incident porte au moins une source
+URL vérifiée. Les coordonnées sont approximatives (lieu de l'incident)."""
+
+SEED_INCIDENTS = [
+    {
+        "id": "vrbetice-2014",
+        "title": "Explosions des dépôts de munitions de Vrbětice (Tchéquie)",
+        "description": (
+            "Deux explosions dans des dépôts de munitions à Vrbětice, tuant deux employés. "
+            "La police tchèque conclut en 2024 que le GRU (unité 29155) est l'auteur des explosions."
+        ),
+        "occurred_at": "2014-10-16",
+        "country": "Tchéquie",
+        "lat": 49.24,
+        "lon": 17.87,
+        "domain": "AGENT_COVERT",
+        "method": "SABOTAGE_EXPLOSIF",
+        "zone": "nato_eu",
+        "dead": 2,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2014 Vrbětice ammunition warehouse explosions",
+                "url": "https://en.wikipedia.org/wiki/2014_Vrb%C4%9Btice_ammunition_warehouse_explosions",
+            }
+        ],
+    },
+    {
+        "id": "mh17-2014",
+        "title": "Abattage du vol MH17 (Ukraine)",
+        "description": (
+            "Le vol Malaysia Airlines MH17 est abattu au-dessus du Donbass par un missile "
+            "Bouk de provenance russe : 298 morts. Le JIT néerlandais a établi la responsabilité "
+            "du 53e brigade antiaérienne russe et condamné trois hommes en 2022."
+        ),
+        "occurred_at": "2014-07-17",
+        "country": "Ukraine",
+        "lat": 48.14,
+        "lon": 38.63,
+        "domain": "MILITAIRE",
+        "method": "SURFACE_TO_AIR",
+        "zone": "conflict",
+        "dead": 298,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "justice",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Malaysia Airlines Flight 17",
+                "url": "https://en.wikipedia.org/wiki/Malaysia_Airlines_Flight_17",
+            }
+        ],
+    },
+    {
+        "id": "bundestag-2015",
+        "title": "Cyberattaque du Bundestag allemand (APT28)",
+        "description": (
+            "Piratage massif du réseau informatique du Parlement allemand attribué au groupe "
+            "APT28/Fancy Bear lié au GRU par le BfV allemand."
+        ),
+        "occurred_at": "2015-05-08",
+        "country": "Allemagne",
+        "lat": 52.5186,
+        "lon": 13.376,
+        "domain": "CYBER",
+        "method": "ESPIONNAGE_CYBER",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "BBC News",
+                "title": "Russia 'was behind German parliament hack'",
+                "url": "https://www.bbc.com/news/technology-36284447",
+            },
+            {
+                "publisher": "Wikipedia (de)",
+                "title": "Hackerangriffe auf den Deutschen Bundestag",
+                "url": "https://de.wikipedia.org/wiki/Hackerangriffe_auf_den_Deutschen_Bundestag",
+            },
+        ],
+    },
+    {
+        "id": "montenegro-2016",
+        "title": "Tentative de coup d'État au Monténégro",
+        "description": (
+            "Complot visant à prendre d'assaut le parlement et à assassiner le Premier ministre "
+            "Milo Đukanović à la veille des élections, pour empêcher l'adhésion à l'OTAN. Deux "
+            "agents du GRU condamnés par contumace en 2019 (verdicts ensuite annulés en appel)."
+        ),
+        "occurred_at": "2016-10-16",
+        "country": "Monténégro",
+        "lat": 42.44,
+        "lon": 19.26,
+        "domain": "AGENT_COVERT",
+        "method": "COUP_ETAT",
+        "zone": "third_country",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2016 Montenegrin coup attempt allegations",
+                "url": "https://en.wikipedia.org/wiki/2016_Montenegrin_coup_attempt_allegations",
+            }
+        ],
+    },
+    {
+        "id": "notpetya-2017",
+        "title": "Cyberattaque NotPetya",
+        "description": (
+            "Attaque par logiciel destructeur lancée via la chaîne d'approvisionnement ukrainienne "
+            "M.E.Doc, qui a contaminé des entreprises dans le monde entier (Maersk, Merck…). "
+            "Attribuée au GRU par le Royaume-Uni, les États-Unis et plusieurs alliés."
+        ),
+        "occurred_at": "2017-06-27",
+        "country": "Ukraine / international",
+        "lat": 50.45,
+        "lon": 30.52,
+        "domain": "CYBER",
+        "method": "SABOTAGE_WIPER",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Petya and NotPetya",
+                "url": "https://en.wikipedia.org/wiki/Petya_and_NotPetya",
+            }
+        ],
+    },
+    {
+        "id": "salisbury-2018",
+        "title": "Empoisonnement au Novitchok de Sergei et Yulia Skripal",
+        "description": (
+            "Tentative d'assassinat au Novitchok à Salisbury par des agents du GRU, identifiés "
+            "par la police britannique. L'enquête publique britannique a conclu en 2025 à une "
+            "opération directement ordonnée par Poutine."
+        ),
+        "occurred_at": "2018-03-04",
+        "country": "Royaume-Uni",
+        "lat": 51.07,
+        "lon": -1.8,
+        "domain": "AGENT_COVERT",
+        "method": "EMPOISONNEMENT",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 4,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Poisoning of Sergei and Yulia Skripal",
+                "url": "https://en.wikipedia.org/wiki/Poisoning_of_Sergei_and_Yulia_Skripal",
+            }
+        ],
+    },
+    {
+        "id": "khangoshvili-2019",
+        "title": "Assassinat de Zelimkhan Khangoshvili à Berlin",
+        "description": (
+            "Assassinat d'un militant tchétchène dans le centre de Berlin par un agent du FSB, "
+            "Vadim Krasikov, condamné à perpétuité par la justice allemande en décembre 2021."
+        ),
+        "occurred_at": "2019-08-23",
+        "country": "Allemagne",
+        "lat": 52.53,
+        "lon": 13.39,
+        "domain": "AGENT_COVERT",
+        "method": "ASSASSINAT",
+        "zone": "nato_eu",
+        "dead": 1,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "justice",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Assassination of Zelimkhan Khangoshvili",
+                "url": "https://en.wikipedia.org/wiki/Assassination_of_Zelimkhan_Khangoshvili",
+            }
+        ],
+    },
+    {
+        "id": "navalny-2020",
+        "title": "Empoisonnement d'Alexeï Navalny au Novitchok",
+        "description": (
+            "Empoisonnement de l'opposant russe à Tomsk, confirmé par les laboratoires de l'OIAC. "
+            "Bellingcat a identifié les agents du FSB impliqués ; l'UE a imposé des sanctions."
+        ),
+        "occurred_at": "2020-08-20",
+        "country": "Russie",
+        "lat": 56.49,
+        "lon": 84.95,
+        "domain": "AGENT_COVERT",
+        "method": "EMPOISONNEMENT",
+        "zone": "conflict",
+        "dead": 0,
+        "wounded": 1,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Poisoning of Alexei Navalny",
+                "url": "https://en.wikipedia.org/wiki/Poisoning_of_Alexei_Navalny",
+            }
+        ],
+    },
+    {
+        "id": "kosmos-1408-2021",
+        "title": "Test antisatellite russe (destruction de Kosmos 1408)",
+        "description": (
+            "Missile antisatellite tiré contre un satellite russe, générant plus de 1 500 débris "
+            "orbitaux ayant forcé l'équipage de l'ISS à s'abriter. Dénoncé comme dangereux par "
+            "les États-Unis et l'OTAN."
+        ),
+        "occurred_at": "2021-11-15",
+        "country": "Espace / Russie",
+        "lat": 62.93,
+        "lon": 40.58,
+        "domain": "CYBER",
+        "method": "ATTAQUE_SATELLITE",
+        "zone": "conflict",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Kosmos 1408",
+                "url": "https://en.wikipedia.org/wiki/Kosmos_1408",
+            }
+        ],
+    },
+    {
+        "id": "viasat-2022",
+        "title": "Cyberattaque contre le satellite Viasat KA-SAT",
+        "description": (
+            "Attaque par logiciel destructeur contre le modem KA-SAT une heure avant l'invasion "
+            "de l'Ukraine, neutralisant les communications satellitaires ukrainiennes et touchant "
+            "des utilisateurs en Europe. Attribuée à la Russie par l'UE, les États-Unis et le Royaume-Uni."
+        ),
+        "occurred_at": "2022-02-24",
+        "country": "Ukraine / Europe",
+        "lat": 50.45,
+        "lon": 30.52,
+        "domain": "CYBER",
+        "method": "SABOTAGE_WIPER",
+        "zone": "conflict",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2022 Viasat hack",
+                "url": "https://en.wikipedia.org/wiki/2022_Viasat_hack",
+            }
+        ],
+    },
+    {
+        "id": "nord-stream-2022",
+        "title": "Sabotage des gazoducs Nord Stream",
+        "description": (
+            "Explosions sous-marines détruisant trois des quatre brins des gazoducs Nord Stream "
+            "dans les ZEE danoise et suédoise. L'attribution reste contestée ; l'enquête allemande "
+            "vise un Ukrainien, plusieurs capitales évoquent un opérations « grise » liée à la Russie."
+        ),
+        "occurred_at": "2022-09-26",
+        "country": "Mer Baltique",
+        "lat": 55.55,
+        "lon": 15.5,
+        "domain": "MARITIME_INFRA",
+        "method": "SABOTAGE_INFRA",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "dispute",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2022 Nord Stream pipeline sabotage",
+                "url": "https://en.wikipedia.org/wiki/2022_Nord_Stream_pipeline_sabotage",
+            }
+        ],
+    },
+    {
+        "id": "balticconnector-2023",
+        "title": "Avarie du gazoduc Balticconnector (golfe de Finlande)",
+        "description": (
+            "Gazoduc Estonia-Finlande et un câble de télécommunications endommagés par l'ancre du "
+            "navire Newnew Polar Bear. Série d'incidents similaires en Baltique suspectés de sabotage."
+        ),
+        "occurred_at": "2023-10-08",
+        "country": "Finlande / Estonie",
+        "lat": 59.9,
+        "lon": 25.0,
+        "domain": "MARITIME_INFRA",
+        "method": "COUPURE_CABLE",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "faisceau_d_indices",
+        "sources": [
+            {
+                "publisher": "Atlantic Council",
+                "title": "How the Baltic Sea nations have tackled suspicious cable cuts",
+                "url": "https://www.atlanticcouncil.org/in-depth-research-reports/issue-brief/how-the-baltic-sea-nations-have-tackled-suspicious-cable-cuts/",
+            }
+        ],
+    },
+    {
+        "id": "moldova-fimi-2024",
+        "title": "Ingérence informationnelle lors du référendum européen moldave",
+        "description": (
+            "Campagne massive de désinformation pro-Kremlin et achat de voix visant à faire "
+            "échouer le référendum sur l'adhésion à l'UE. La police moldave a démantelé un réseau "
+            "financé par la Russie (plus de 39 millions de dollars)."
+        ),
+        "occurred_at": "2024-10-20",
+        "country": "Moldavie",
+        "lat": 47.01,
+        "lon": 28.86,
+        "domain": "INFORMATION",
+        "method": "FIMI",
+        "zone": "third_country",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2024 Moldovan European Union referendum",
+                "url": "https://en.wikipedia.org/wiki/2024_Moldovan_European_Union_referendum",
+            },
+            {
+                "publisher": "EUvsDisinfo",
+                "title": "Disinformation cases database",
+                "url": "https://euvsdisinfo.eu/disinformation-cases/",
+            },
+        ],
+    },
+    {
+        "id": "baltic-cables-2024",
+        "title": "Coupures de câbles sous-marins en mer Baltique (Yi Peng 3)",
+        "description": (
+            "Deux câbles de télécommunications (Suède-Lituanie et Finlande-Allemagne) coupés à "
+            "un jour d'intervalle. Le navire chinois Yi Peng 3, surveillé par la marine danoise, "
+            "se trouvait à proximité ; enquêtes en cours, sabotage suspecté."
+        ),
+        "occurred_at": "2024-11-17",
+        "country": "Mer Baltique",
+        "lat": 55.9,
+        "lon": 19.5,
+        "domain": "MARITIME_INFRA",
+        "method": "COUPURE_CABLE",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "faisceau_d_indices",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2024 Baltic Sea submarine cable disruptions",
+                "url": "https://en.wikipedia.org/wiki/2024_Baltic_Sea_submarine_cable_disruptions",
+            }
+        ],
+    },
+    {
+        "id": "baltic-gnss-2024",
+        "title": "Brouillage GNSS massif en mer Baltique (élevé au rang d'agrégat)",
+        "description": (
+            "Brouillage systématique du GPS affectant l'aviation civile et le transport maritime "
+            "dans les États baltes et la Pologne depuis 2022, attribué par la Finlande et l'Estonie "
+            "à des sources russes (Kaliningrad). Suivi quotidien via GPSJam."
+        ),
+        "occurred_at": "2024-01-01",
+        "country": "Baltique / Pologne / États baltes",
+        "lat": 58.4,
+        "lon": 24.7,
+        "domain": "AERIEN_GNSS",
+        "method": "BOUILLAGE_GNSS",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "GPSJam",
+                "title": "GPS/GNSS Interference Map (données ADS-B Exchange, CC-BY 4.0)",
+                "url": "https://gpsjam.org/",
+            }
+        ],
+    },
+    {
+        "id": "poland-drones-2025",
+        "title": "Incursion massive de drones russes en Pologne (19 à 23 drones)",
+        "description": (
+            "Une vingtaine de drones Shahed/Gerbera pénètrent l'espace aérien polonais pendant la "
+            "nuit du 9 au 10 septembre ; plusieurs abattus par des F-16 polonais et F-35 néerlandais. "
+            "La Pologne active l'Article 4 de l'OTAN ; l'OTAN lance l'opération Eastern Sentry."
+        ),
+        "occurred_at": "2025-09-09",
+        "country": "Pologne",
+        "lat": 52.2,
+        "lon": 23.0,
+        "domain": "MILITAIRE",
+        "method": "DRONE_INCURSION",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": ["interception_armee", "article_4_otan"],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2025 Russian drone incursion into Poland",
+                "url": "https://en.wikipedia.org/wiki/2025_Russian_drone_incursion_into_Poland",
+            },
+            {
+                "publisher": "Security Council Report",
+                "title": "Emergency Briefing on Drone Incursion into Poland",
+                "url": "https://www.securitycouncilreport.org/whatsinblue/2025/09/emergency-briefing-on-drone-incursion-into-poland.php",
+            },
+        ],
+    },
+    {
+        "id": "estonia-mig31-2025",
+        "title": "Violation de l'espace aérien estonien par trois MiG-31",
+        "description": (
+            "Trois MiG-31 russes armés pénètrent environ 10 km dans l'espace aérien estonien près "
+            "de l'île de Vaindloo, transpondeurs coupés, pendant 12 minutes. Interceptés par des "
+            "F-35 de la Baltic Air Policing ; l'Estonie active l'Article 4."
+        ),
+        "occurred_at": "2025-09-19",
+        "country": "Estonie",
+        "lat": 59.7,
+        "lon": 25.4,
+        "domain": "MILITAIRE",
+        "method": "VIOLATION_ESPACE_AERIEN",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": ["interception_armee", "article_4_otan"],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "NATO",
+                "title": "Statement by the North Atlantic Council on recent airspace violations by Russia",
+                "url": "https://www.nato.int/en/about-us/official-texts-and-resources/official-texts/2025/09/23/statement-by-the-north-atlantic-council-on-recent-airspace-violations-by-russia",
+            },
+            {
+                "publisher": "Euronews",
+                "title": "Estonia triggers NATO Article 4 after Russian fighter jet airspace violation",
+                "url": "https://www.euronews.com/2025/09/19/russian-fighter-jets-violated-estonias-airspace-authorities-say",
+            },
+        ],
+    },
+]

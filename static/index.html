@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opérations de la Russie en Europe</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header>
+  <h1>Opérations de la Russie en Europe <span class="muted">2010 → aujourd'hui</span></h1>
+  <p class="subtitle">Incidents sourcés · indice de gravité automatique · attribution graduée</p>
+</header>
+<main>
+  <aside id="filters">
+    <h2>Filtres</h2>
+    <label>Domaine
+      <select id="f-domain"><option value="">Tous</option></select>
+    </label>
+    <label>Attribution
+      <select id="f-attribution"><option value="">Toutes</option></select>
+    </label>
+    <label>Gravité minimale : <span id="f-score-val">0</span>
+      <input type="range" id="f-score" min="0" max="5" step="0.5" value="0">
+    </label>
+    <label>Année de début
+      <input type="number" id="f-since" min="2010" max="2030" value="2010">
+    </label>
+    <button id="f-reset">Réinitialiser</button>
+    <div id="stats"></div>
+  </aside>
+  <section id="map-wrap">
+    <div id="map"></div>
+    <div id="legend"></div>
+  </section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="static/app.js"></script>
+</body>
+</html>

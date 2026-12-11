@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1a1a; }
+header { padding: 12px 20px; border-bottom: 2px solid #8b0000; background: #fff; }
+h1 { margin: 0; font-size: 1.35rem; }
+h1 .muted { color: #777; font-weight: 400; font-size: 0.85em; }
+.subtitle { margin: 2px 0 0; color: #555; font-size: 0.85rem; }
+main { display: flex; height: calc(100vh - 70px); }
+#filters { width: 260px; padding: 14px; border-right: 1px solid #ddd; background: #fafafa; overflow-y: auto; }
+#filters label { display: block; margin-bottom: 12px; font-size: 0.85rem; font-weight: 600; }
+#filters select, #filters input { width: 100%; margin-top: 4px; }
+#filters button { width: 100%; padding: 6px; cursor: pointer; }
+#stats { margin-top: 16px; font-size: 0.85rem; color: #444; border-top: 1px solid #ddd; padding-top: 10px; }
+#map-wrap { flex: 1; position: relative; }
+#map { position: absolute; inset: 0; }
+#legend { position: absolute; bottom: 10px; left: 10px; z-index: 1000; background: rgba(255,255,255,.92); padding: 8px 10px; border-radius: 4px; font-size: 0.75rem; display: flex; flex-wrap: wrap; gap: 10px; }
+#legend span { display: inline-flex; align-items: center; gap: 4px; }
+#legend i { width: 12px; height: 12px; display: inline-block; border-radius: 2px; }
+.popup h3 { margin: 0 0 4px; font-size: 0.95rem; }
+.popup p { margin: 4px 0; font-size: 0.8rem; }
+.popup .meta { color: #666; }
+.popup .score { display: inline-block; color: #fff; padding: 2px 8px; border-radius: 10px; font-weight: 700; }

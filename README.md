@@ -1,0 +1,91 @@
+# Carte des opérations de la Russie en Europe (2010 → aujourd'hui)
+
+Application MVP : carte interactive des incidents attribués (ou suspectés) à la Russie
+en Europe et à ses abords depuis 2010, avec base de données sourcée et indice de gravité
+automatique.
+
+## Démarrage
+
+```bash
+pip install -r requirements.txt
+python -m app.seed            # crée data/app.db et insère le jeu de données initial
+uvicorn app.main:app --reload
+# → http://localhost:8000
+```
+
+Tests :
+
+```bash
+python -m pytest
+```
+
+## Structure
+
+```
+app/
+  taxonomy.py     taxonomie (domaines, méthodes, zones, attributions)
+  scoring.py      calcul de l'indice de gravité
+  db.py           schéma SQLite (conçu pour migrer vers PostgreSQL/PostGIS)
+  seed_data.py    jeu de données initial sourcé (~17 incidents, 2014→2025)
+  main.py         API FastAPI (/api/incidents, /api/incidents.geojson, /api/stats)
+  seed.py         script d'initialisation
+static/           carte Leaflet (filtres, timeline, popups sourcés)
+tests/            tests unitaires du scoring et de l'API
+```
+
+## Taxonomie
+
+Aucune norme internationale unique n'existe ; les référentiels partiels sont
+ACLED (violence politique), GTD (fermé depuis 2021), MITRE ATT&CK (cyber) et les
+taxonomies FIMI/Hybrid CoE (ingérence). Le projet utilise donc une taxonomie
+maison à deux niveaux, alignée sur ces référentiels :
+
+| Domaine | Exemples de méthodes |
+|---|---|
+| `MILITAIRE` | `SURFACE_TO_AIR`, `DRONE_INCURSION`, `VIOLATION_ESPACE_AERIEN` |
+| `CYBER` | `ESPIONNAGE`, `SABOTAGE_WIPER` |
+| `MARITIME_INFRA` | `SABOTAGE_INFRA`, `COUPURE_CABLE` |
+| `AERIEN_GNSS` | `BOUILLAGE_GNSS` |
+| `INFORMATION` | `FIMI` |
+| `AGENT_COVERT` | `ASSASSINAT`, `EMPOISONNEMENT`, `SABOTAGE_EXPLOSIF`, `COUP_ETAT` |
+
+Chaque incident porte un niveau d'attribution : `justice` (condamnation /
+investigation judiciaire conclue) > `officiel` (attribution gouvernementale ou
+alliance) > `faisceau_d_indices` > `dispute` (attribution contestée / aucune).
+
+## Indice de gravité
+
+Formule pondérée appliquée automatiquement à l'insertion :
+
+```
+Score brut = min(5, 1 + W_zone + W_humain + W_escalade)
+Score final = Score brut × multiplicateur d'attribution
+```
+
+| Composante | Valeurs |
+|---|---|
+| W_zone | +0 zone de conflit actif (Ukraine) · +1 pays tiers hors UE/OTAN · +1.5 espace aérien/maritime/territoire UE ou OTAN |
+| W_humain | +0 aucun · +1 blessés ou dégâts matériels critiques · +2 1er décès civil en pays tiers ou >10 décès en zone de guerre |
+| W_escalade | +1 si interception armée, activation de l'Article 4 OTAN, ou violation d'un traité majeur |
+| Multiplicateur | ×1.0 justice · ×0.95 officiel · ×0.7 faisceau d'indices · ×0.6 contesté |
+
+Le score est recalculable à tout moment (voir `python -m app.seed --rescore`) :
+un incident « suspecté » requalifié « confirmé » voit sa gravité actualisée,
+ce qui préserve l'objectivité dans le temps.
+
+## Sources
+
+Chaque incident référence au moins une source (URL + éditeur + date), stockée
+dans la table `sources` et jointe via `incident_sources`. Le jeu initial s'appuie
+sur : Wikipedia (pages vérifiées), BBC, Euronews, NATO.int, GPSJam, AP, IISS,
+EUvsDisinfo. Les enrichissements prévus : ACLED, CERT-EU, EUvsDisinfo en batch,
+données AIS.
+
+## Feuille de route
+
+1. Migration SQLite → PostgreSQL/PostGIS (le schéma est prêt pour PostGIS).
+2. Connecteurs d'ingestion : ACLED (API), EUvsDisinfo (dataset), GPSJam (grille
+   journalière), flux RSS des ministères et procureurs.
+3. Table `attribution_history` pour tracer l'évolution des attributions.
+4. Détection de doublons (même incident rapporté par plusieurs sources).
+5. Prise en charge des incidents sans coordonnée précise (polylignes / zones).

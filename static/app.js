@@ -38,27 +38,21 @@ const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 osm.on("tileload", (e) => e.tile.classList.add("osm-dark"));
 
 const darkMode = { enabled: true };
-const LAYER_LABEL = () => (darkMode.enabled ? "Passer en clair (OSM)" : "Repasser en sombre (Esri)");
-const toggleControl = L.control({ position: "topright" });
-toggleControl.onAdd = () => {
-  const btn = L.DomUtil.create("button", "layer-toggle");
-  btn.textContent = LAYER_LABEL();
-  btn.addEventListener("click", () => {
-    darkMode.enabled = !darkMode.enabled;
-    if (darkMode.enabled) {
-      map.removeLayer(osm);
-      esriBase.addTo(map);
-      esriRef.addTo(map);
-    } else {
-      map.removeLayer(esriBase);
-      map.removeLayer(esriRef);
-      osm.addTo(map);
-    }
-    btn.textContent = LAYER_LABEL();
-  });
-  return btn;
-};
-toggleControl.addTo(map);
+function setBasemap(mode) {
+  const esriActive = mode === "esri";
+  document.getElementById("btn-basemap-esri").classList.toggle("active", esriActive);
+  document.getElementById("btn-basemap-osm").classList.toggle("active", !esriActive);
+  if (esriActive && !darkMode.enabled) {
+    map.removeLayer(osm);
+    esriBase.addTo(map);
+    esriRef.addTo(map);
+  } else if (!esriActive && darkMode.enabled) {
+    map.removeLayer(esriBase);
+    map.removeLayer(esriRef);
+    osm.addTo(map);
+  }
+  darkMode.enabled = esriActive;
+}
 
 const layerGroup = L.layerGroup().addTo(map);
 const markersById = {};
@@ -138,24 +132,41 @@ function renderKpis(list) {
     : "0.0";
   const max = incidents.length ? Math.max(...incidents.map((i) => i.score)).toFixed(1) : "0.0";
   document.getElementById("kpis").innerHTML = `
-    <div class="kpi"><span>${list.count}</span>incident(s)</div>
-    <div class="kpi"><span>${deaths.toLocaleString("fr-FR")}</span>mort(s)</div>
-    <div class="kpi"><span>${wounded.toLocaleString("fr-FR")}</span>blessé(s)</div>
-    <div class="kpi"><span>${avg}</span>gravité moy.</div>
-    <div class="kpi"><span>${max}</span>gravité max</div>`;
+    <div class="kpi-tile"><span class="kpi-label">Filtrés</span><span class="kpi-value">${list.count}</span></div>
+    <div class="kpi-tile red"><span class="kpi-label">Décès / Blessés</span><span class="kpi-value">${deaths.toLocaleString("fr-FR")} / ${wounded.toLocaleString("fr-FR")}</span></div>
+    <div class="kpi-tile purple"><span class="kpi-label">Gravité moy.</span><span class="kpi-value">${avg} / 10</span></div>
+    <div class="kpi-tile amber"><span class="kpi-label">Gravité max</span><span class="kpi-value">${max} / 10</span></div>`;
 }
 
 function renderIncidentList(list) {
   const container = document.getElementById("incident-list");
+  const count = document.getElementById("list-count");
   container.innerHTML = "";
+  count.textContent = `${list.count} entrée(s)`;
+  if (!list.incidents.length) {
+    container.innerHTML = `<div class="list-empty">Aucun incident ne correspond aux critères.</div>`;
+    return;
+  }
   list.incidents.forEach((i) => {
     const item = document.createElement("div");
     item.className = "incident-item";
+    const zone = i.zone === "nato_eu" ? `<span class="chip zone">${ZONE_LABELS[i.zone]}</span>` : "";
+    const deaths = i.dead
+      ? `<span class="chip deaths">${i.dead.toLocaleString("fr-FR")} mort(s)</span>`
+      : "";
     item.innerHTML = `
       <div class="incident-date">${i.occurred_at} · ${i.country}</div>
       <div class="incident-title">${i.title}</div>
-      <span class="incident-score" style="background:${scoreColor(i.score)}">${i.score.toFixed(1)}</span>`;
-    item.addEventListener("click", () => focusIncident(i.id));
+      <div class="incident-chips">
+        <span class="chip">${DOMAINS[i.domain]?.label || i.domain}</span>
+        ${zone}${deaths}
+      </div>
+      <span class="incident-score" style="background:${scoreColor(i.score)}">G ${i.score.toFixed(1)}</span>`;
+    item.addEventListener("click", () => {
+      container.querySelectorAll(".incident-item.active").forEach((el) => el.classList.remove("active"));
+      item.classList.add("active");
+      focusIncident(i.id);
+    });
     container.appendChild(item);
   });
 }
@@ -260,6 +271,13 @@ async function initFilters() {
 
   document.querySelectorAll("#presets button").forEach((btn) =>
     btn.addEventListener("click", () => applyPreset(btn.dataset.preset))
+  );
+
+  document.getElementById("btn-basemap-esri").addEventListener("click", () => setBasemap("esri"));
+  document.getElementById("btn-basemap-osm").addEventListener("click", () => setBasemap("osm"));
+  document.getElementById("btn-reset-view").addEventListener("click", () => map.setView([52, 20], 4));
+  document.getElementById("btn-toggle-sidebar").addEventListener("click", () =>
+    document.getElementById("filters").classList.toggle("open")
   );
 
   document.getElementById("f-export").addEventListener("click", exportJson);

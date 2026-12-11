@@ -8,51 +8,86 @@
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
-<header>
-  <h1>Opérations de la Russie en Europe <span class="muted">2010 → aujourd'hui</span></h1>
-  <p class="subtitle">Incidents sourcés · indice de gravité automatique · attribution graduée</p>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">◉</div>
+    <div>
+      <h1>Opérations de la Russie en Europe
+        <span class="badge-status"><span class="pulse"></span>ANALYSE 2010 → aujourd'hui</span>
+      </h1>
+      <p class="subtitle">Incidents sourcés · indice de gravité /10 · attribution graduée · sources vérifiées</p>
+    </div>
+  </div>
+  <div id="kpis" class="kpi-strip"></div>
+  <div class="actions">
+    <button id="btn-toggle-sidebar" class="btn btn-ghost" title="Filtres & journal">☰</button>
+    <button id="f-export" class="btn btn-outline" title="Exporter les incidents filtrés en JSON">⭳ Export JSON</button>
+  </div>
 </header>
-<main>
+
+<div class="workspace">
   <aside id="filters">
-    <input id="f-search" type="search" placeholder="Rechercher (Novitchok, câble, GRU…)">
-    <div id="presets">
-      <button data-preset="eu-nato" title="UE/OTAN, gravité ≥ 4">🛡️ Menaces UE/OTAN</button>
-      <button data-preset="lethal" title="Incidents avec décès">💀 Cas létaux</button>
-      <button data-preset="gru-fsb" title="Recherche GRU">🕵️ GRU / FSB</button>
-      <button data-preset="air" title="Domaine militaire (drones, incursions)">✈️ Aérien & drones</button>
+    <div class="filters-scroll">
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input id="f-search" type="search" placeholder="Rechercher (Novitchok, câble, GRU…)">
+      </div>
+
+      <div class="section-head">
+        <span>Scénarios d'analyse rapides</span>
+        <button id="f-reset" class="link-btn">⟲ Réinitialiser</button>
+      </div>
+      <div id="presets">
+        <button data-preset="eu-nato" title="UE/OTAN, gravité ≥ 4">🛡️ Menaces UE/OTAN</button>
+        <button data-preset="lethal" title="Incidents avec décès">💀 Frappes & cas létaux</button>
+        <button data-preset="gru-fsb" title="Recherche GRU">🕵️ Opérations GRU / FSB</button>
+        <button data-preset="air" title="Domaine militaire (drones, incursions)">✈️ Aérien & drones</button>
+      </div>
+
+      <h2>Filtres</h2>
+      <div class="grid-2">
+        <label>Domaine
+          <select id="f-domain"><option value="">Tous</option></select>
+        </label>
+        <label>Attribution
+          <select id="f-attribution"><option value="">Toutes</option></select>
+        </label>
+      </div>
+      <label>Zone
+        <select id="f-zone"><option value="">Toutes</option></select>
+      </label>
+      <label>Gravité minimale : <span id="f-score-val" class="mono accent">0</span> / 10
+        <input type="range" id="f-score" min="0" max="10" step="0.5" value="0">
+      </label>
+      <div class="grid-2">
+        <label>Depuis
+          <input type="number" id="f-since" min="2010" max="2030" value="2010">
+        </label>
+        <label class="checkbox">Cas létaux uniquement
+          <input type="checkbox" id="f-lethal">
+        </label>
+      </div>
     </div>
-    <h2>Filtres</h2>
-    <label>Domaine
-      <select id="f-domain"><option value="">Tous</option></select>
-    </label>
-    <label>Zone
-      <select id="f-zone"><option value="">Toutes</option></select>
-    </label>
-    <label>Attribution
-      <select id="f-attribution"><option value="">Toutes</option></select>
-    </label>
-    <label>Gravité minimale : <span id="f-score-val">0</span>
-      <input type="range" id="f-score" min="0" max="10" step="0.5" value="0">
-    </label>
-    <label class="checkbox">Cas létaux uniquement
-      <input type="checkbox" id="f-lethal">
-    </label>
-    <label>Année de début
-      <input type="number" id="f-since" min="2010" max="2030" value="2010">
-    </label>
-    <div class="btn-row">
-      <button id="f-reset">Réinitialiser</button>
-      <button id="f-export">Exporter JSON</button>
+
+    <div class="list-head">
+      <span>Journal chronologique</span>
+      <span id="list-count" class="mono">0 entrée(s)</span>
     </div>
-    <div id="kpis"></div>
-    <h2>Journal chronologique</h2>
     <div id="incident-list"></div>
   </aside>
-  <section id="map-wrap">
+
+  <main id="map-wrap">
     <div id="map"></div>
+    <div class="map-controls">
+      <div class="basemap-switch">
+        <button id="btn-basemap-esri" class="active">Esri Dark</button>
+        <button id="btn-basemap-osm">OSM Dark</button>
+      </div>
+      <button id="btn-reset-view" class="btn-map" title="Recentrer sur l'Europe">⤢ Vue Europe</button>
+    </div>
     <div id="legend"></div>
-  </section>
-</main>
+  </main>
+</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="static/app.js"></script>
 </body>

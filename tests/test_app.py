@@ -406,6 +406,32 @@ class TestGdeltParsing:
         )
         assert gdelt.retry_after_seconds(invalide) is None
 
+    def test_fetch_corps_vide_puis_succes(self, monkeypatch, capsys):
+        import io
+        fixture = json.dumps({"articles": [{"url": "https://example.org/ok", "title": "OK"}]}).encode()
+        appels = {"n": 0}
+
+        def fake_urlopen(request, timeout=0):
+            appels["n"] += 1
+            return io.BytesIO(b"" if appels["n"] == 1 else fixture)
+
+        monkeypatch.setattr(gdelt.urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setattr(gdelt.time, "sleep", lambda s: None)
+        assert gdelt.fetch() == json.loads(fixture)["articles"]
+        assert appels["n"] == 2
+        assert "illisible" in capsys.readouterr().out
+
+    def test_fetch_corps_html_echec_definitif(self, monkeypatch):
+        import io
+
+        def fake_urlopen(request, timeout=0):
+            return io.BytesIO(b"<html>Please try again later</html>")
+
+        monkeypatch.setattr(gdelt.urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setattr(gdelt.time, "sleep", lambda s: None)
+        with pytest.raises(RuntimeError, match="non JSON.*Please try again later"):
+            gdelt.fetch()
+
 
 class TestAcled:
     EVENT = {

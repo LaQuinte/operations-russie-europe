@@ -64,7 +64,7 @@ def fetch(timespan: str = "7d", maxrecords: int = 50, query: str = DEFAULT_QUERY
     for attempt in range(attempts):
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
-                return json.loads(response.read().decode("utf-8")).get("articles", [])
+                body = response.read()
         except urllib.error.HTTPError as error:
             if error.code == 429 and attempt < attempts - 1:
                 wait = retry_after_seconds(error) or 10 * (attempt + 1)
@@ -74,6 +74,20 @@ def fetch(timespan: str = "7d", maxrecords: int = 50, query: str = DEFAULT_QUERY
             raise RuntimeError(
                 f"GDELT a répondu HTTP {error.code}. L'API est partagée et limitée : "
                 "réessayez dans quelques minutes, ou réduisez --max / resserrez --query."
+            ) from error
+        try:
+            return json.loads(body.decode("utf-8")).get("articles", [])
+        except json.JSONDecodeError as error:
+            if attempt < attempts - 1:
+                wait = 10 * (attempt + 1)
+                print(f"GDELT a renvoyé une réponse illisible, nouvelle tentative dans {wait}s…")
+                time.sleep(wait)
+                continue
+            apercu = body[:120].decode("utf-8", "replace").strip()
+            raise RuntimeError(
+                f"GDELT a renvoyé une réponse non JSON ({apercu!r}…) après {attempts} "
+                "tentatives : rate-limit sans code 429 ou requête refusée. "
+                "Réessayez plus tard ou resserrez --query."
             ) from error
 
 

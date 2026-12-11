@@ -76,32 +76,67 @@ function circleMarker(feature) {
   });
 }
 
-function breakdownHtml(components, score, absoluteScore) {
-  if (!components) return "";
-  const c = components;
-  return `<p class="meta breakdown">Calcul : 2 + zone ${c.W_zone} + humain ${c.W_humain} + escalade ${c.W_escalade}`
-    + ` = ${Math.min(10, 2 + c.W_zone + c.W_humain + c.W_escalade)} × ${c.attribution_multiplier}`
-    + ` (confiance) → Europe ${score.toFixed(2)} · absolue ${absoluteScore.toFixed(2)}</p>`;
+function refreshIcons() {
+  if (window.lucide) lucide.createIcons();
 }
 
-function popupHtml(feature) {
-  const p = feature.properties;
-  const sources = (p.sources || [])
-    .map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.publisher}</a>`)
-    .join(" · ");
-  const esc = (p.escalations || []).length ? ` · <em>escalade : ${p.escalations.length} signal(e)(s)</em>` : "";
-  const human = p.dead ? `${p.dead} mort(s)` : p.wounded ? `${p.wounded} blessé(s)` : p.critical_damage ? "dégâts critiques" : "aucune victime";
-  return `<div class="popup">
-    <h3>${p.title}</h3>
-    <p class="meta">${p.date} · ${p.country}</p>
-    <p>${p.description}</p>
-    <p class="meta">${DOMAINS[p.domain]?.label || p.domain} / ${p.method}<br>
-    ${ZONE_LABELS[p.zone] || p.zone} · ${human} · ${ATTRIBUTION_LABELS[p.attribution] || p.attribution}${esc}</p>
-    <p class="score" style="background:${scoreColor(p.score)}">Gravité Europe : ${p.score.toFixed(2)} / 10</p>
-    <p class="score" style="background:${scoreColor(p.absolute_score)}">Gravité absolue : ${p.absolute_score.toFixed(2)} / 10</p>
-    ${breakdownHtml(p.components, p.score, p.absolute_score)}
-    ${sources ? `<p class="meta">Sources : ${sources}</p>` : ""}
-  </div>`;
+function tile(label, icon, value, extra) {
+  return `<div class="tile ${extra || ""}">`
+    + `<div class="tile-label"><i data-lucide="${icon}"></i>${label}</div>`
+    + `<div class="tile-value ${extra === "full" ? "mono" : ""}">${value}</div></div>`;
+}
+
+function openDetail(id) {
+  const i = lastIncidents.incidents.find((x) => x.id === id);
+  if (!i) return;
+  const c = i.components;
+  const calc = c
+    ? `2 + zone ${c.W_zone} + humain ${c.W_humain} + escalade ${c.W_escalade}`
+      + ` = ${Math.min(10, 2 + c.W_zone + c.W_humain + c.W_escalade)} × ${c.attribution_multiplier} (confiance)`
+    : "—";
+  const human = i.dead
+    ? `${i.dead.toLocaleString("fr-FR")} mort(s)`
+    : i.wounded
+      ? `${i.wounded.toLocaleString("fr-FR")} blessé(s)`
+      : i.critical_damage ? "dégâts critiques" : "aucune victime";
+  const sources = (i.sources || [])
+    .map((s) => `<a href="${s.url}" target="_blank" rel="noopener"><i data-lucide="external-link"></i>${s.publisher}</a>`)
+    .join("");
+  const escalations = (i.escalations || []).length
+    ? tile(`Escalade (${i.escalations.length})`, "alert-triangle", i.escalations.join(", "), "full")
+    : "";
+
+  document.getElementById("d-kicker").textContent = `${i.occurred_at} · ${i.country}`;
+  document.getElementById("d-title").textContent = i.title;
+  document.getElementById("d-body").innerHTML = `
+    <div class="score-badges">
+      <span class="score-pill" style="background:${scoreColor(i.score)}"><i data-lucide="activity"></i>Europe ${i.score.toFixed(2)} / 10</span>
+      <span class="score-pill" style="background:${scoreColor(i.absolute_score)}"><i data-lucide="scale"></i>Absolue ${i.absolute_score.toFixed(2)} / 10</span>
+    </div>
+    <div class="tile-grid">
+      ${tile("Domaine", "layers", DOMAINS[i.domain]?.label || i.domain)}
+      ${tile("Typologie", "crosshair", i.method)}
+      ${tile("Zone", "map-pin", ZONE_LABELS[i.zone] || i.zone)}
+      ${tile("Fiabilité", "shield", ATTRIBUTION_LABELS[i.attribution] || i.attribution)}
+      ${tile("Bilan humain", "skull", human, i.dead ? "full red" : "full")}
+      ${tile("Coordonnées", "compass", `${i.lat.toFixed(4)}° N, ${i.lon.toFixed(4)}° E`, "full")}
+      ${escalations}
+    </div>
+    <div class="tile full">
+      <div class="tile-label"><i data-lucide="file-text"></i>Analyse</div>
+      <p class="tile-desc">${i.description}</p>
+    </div>
+    <div class="tile full">
+      <div class="tile-label"><i data-lucide="calculator"></i>Détail du calcul</div>
+      <div class="tile-calc">${calc}</div>
+    </div>
+    ${sources ? `<div class="tile full"><div class="tile-label"><i data-lucide="link-2"></i>Sources</div><div class="sources-list">${sources}</div></div>` : ""}`;
+  refreshIcons();
+  document.getElementById("detail-drawer").classList.add("open");
+}
+
+function closeDetail() {
+  document.getElementById("detail-drawer").classList.remove("open");
 }
 
 function readFilters() {
@@ -165,6 +200,7 @@ function renderIncidentList(list) {
     item.addEventListener("click", () => {
       container.querySelectorAll(".incident-item.active").forEach((el) => el.classList.remove("active"));
       item.classList.add("active");
+      document.getElementById("filters").classList.remove("open");
       focusIncident(i.id);
     });
     container.appendChild(item);
@@ -175,7 +211,7 @@ function focusIncident(id) {
   const layer = markersById[id];
   if (!layer) return;
   map.flyTo(layer.getLatLng(), Math.max(map.getZoom(), 6), { duration: 0.8 });
-  layer.openPopup();
+  openDetail(id);
 }
 
 async function load() {
@@ -196,7 +232,7 @@ async function load() {
     },
     onEachFeature: (feature, layer) => {
       markersById[feature.properties.id] = layer;
-      layer.bindPopup(popupHtml(feature));
+      layer.on("click", () => openDetail(feature.properties.id));
     },
   }).addTo(layerGroup);
 
@@ -280,6 +316,11 @@ async function initFilters() {
     document.getElementById("filters").classList.toggle("open")
   );
 
+  document.getElementById("btn-close-drawer").addEventListener("click", closeDetail);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeDetail();
+  });
+
   document.getElementById("f-export").addEventListener("click", exportJson);
 
   document.getElementById("f-reset").addEventListener("click", () => {
@@ -293,4 +334,7 @@ async function initFilters() {
   });
 }
 
-initFilters().then(load);
+initFilters().then(() => {
+  refreshIcons();
+  load();
+});

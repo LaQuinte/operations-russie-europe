@@ -24,6 +24,25 @@ body {
 .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
 .accent { color: #fbbf24; }
 
+svg { width: 14px; height: 14px; flex-shrink: 0; }
+.brand-icon svg { width: 18px; height: 18px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; }
+.btn.icon-only { padding: 6px 8px; }
+.link-btn { display: inline-flex; align-items: center; gap: 4px; }
+.link-btn svg { width: 11px; height: 11px; }
+.btn-map { display: inline-flex; align-items: center; gap: 6px; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+.icon-btn {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  padding: 6px;
+  cursor: pointer;
+}
+.icon-btn:hover { color: #fff; background: #1e293b; }
+
 /* ---------- Top header & KPI strip ---------- */
 .topbar {
   display: flex;
@@ -108,7 +127,6 @@ h1 { margin: 0; font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; d
   display: flex; flex-direction: column; gap: 10px;
 }
 .search-wrap { position: relative; }
-.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 0.95rem; }
 #f-search {
   width: 100%;
   padding: 7px 10px 7px 30px;
@@ -246,6 +264,81 @@ h1 { margin: 0; font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; d
 #legend span { display: inline-flex; align-items: center; gap: 6px; color: #cbd5e1; }
 #legend i { width: 10px; height: 10px; display: inline-block; border-radius: 50%; flex-shrink: 0; }
 .layer-toggle { display: none; }
+
+/* ---------- Detail drawer (dossier OSINT) ---------- */
+.drawer {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: min(92vw, 460px);
+  display: flex; flex-direction: column;
+  background: rgba(2, 6, 23, 0.97);
+  border-left: 1px solid var(--border);
+  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
+  transform: translateX(100%);
+  transition: transform 0.25s ease-out;
+  z-index: 1200;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.6);
+}
+.drawer-head-text { min-width: 0; }
+.drawer-kicker { display: block; font-size: 0.68rem; color: var(--faint); margin-bottom: 3px; }
+.drawer-head h2 { margin: 0; font-size: 0.95rem; font-weight: 700; color: #fff; line-height: 1.35; }
+.drawer-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.score-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.score-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.72rem; font-weight: 700; font-family: ui-monospace, monospace;
+}
+.score-pill svg { width: 12px; height: 12px; }
+.tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--border);
+}
+.tile.full { grid-column: 1 / -1; }
+.tile-label {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.tile-label svg { width: 11px; height: 11px; }
+.tile-value { font-size: 0.78rem; font-weight: 600; color: var(--text); }
+.tile-value.mono { font-weight: 500; }
+.tile.red { border-color: rgba(239, 68, 68, 0.35); }
+.tile.red .tile-value { color: #f87171; }
+.tile-desc { font-size: 0.76rem; line-height: 1.55; color: #cbd5e1; }
+.tile-calc {
+  font-family: ui-monospace, monospace;
+  font-size: 0.68rem;
+  color: #93c5fd;
+  background: rgba(2, 6, 23, 0.8);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.sources-list { display: flex; flex-direction: column; gap: 4px; }
+.sources-list a {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: #60a5fa; font-size: 0.74rem;
+  text-decoration: none;
+}
+.sources-list a:hover { text-decoration: underline; }
+.sources-list svg { width: 11px; height: 11px; }
 
 /* ---------- Leaflet dark overrides ---------- */
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {

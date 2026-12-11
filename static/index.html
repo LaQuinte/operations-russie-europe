@@ -10,7 +10,7 @@
 <body>
 <header class="topbar">
   <div class="brand">
-    <div class="brand-icon">◉</div>
+    <div class="brand-icon"><i data-lucide="radar"></i></div>
     <div>
       <h1>Opérations de la Russie en Europe
         <span class="badge-status"><span class="pulse"></span>ANALYSE 2010 → aujourd'hui</span>
@@ -20,8 +20,8 @@
   </div>
   <div id="kpis" class="kpi-strip"></div>
   <div class="actions">
-    <button id="btn-toggle-sidebar" class="btn btn-ghost" title="Filtres & journal">☰</button>
-    <button id="f-export" class="btn btn-outline" title="Exporter les incidents filtrés en JSON">⭳ Export JSON</button>
+    <button id="btn-toggle-sidebar" class="btn btn-ghost icon-only" title="Filtres & journal"><i data-lucide="sliders-horizontal"></i></button>
+    <button id="f-export" class="btn btn-outline" title="Exporter les incidents filtrés en JSON"><i data-lucide="download"></i> Export JSON</button>
   </div>
 </header>
 
@@ -29,13 +29,13 @@
   <aside id="filters">
     <div class="filters-scroll">
       <div class="search-wrap">
-        <span class="search-icon">⌕</span>
+        <i data-lucide="search" class="search-icon"></i>
         <input id="f-search" type="search" placeholder="Rechercher (Novitchok, câble, GRU…)">
       </div>
 
       <div class="section-head">
         <span>Scénarios d'analyse rapides</span>
-        <button id="f-reset" class="link-btn">⟲ Réinitialiser</button>
+        <button id="f-reset" class="link-btn"><i data-lucide="rotate-ccw"></i> Réinitialiser</button>
       </div>
       <div id="presets">
         <button data-preset="eu-nato" title="UE/OTAN, gravité ≥ 4">🛡️ Menaces UE/OTAN</button>
@@ -83,12 +83,24 @@
         <button id="btn-basemap-esri" class="active">Esri Dark</button>
         <button id="btn-basemap-osm">OSM Dark</button>
       </div>
-      <button id="btn-reset-view" class="btn-map" title="Recentrer sur l'Europe">⤢ Vue Europe</button>
+      <button id="btn-reset-view" class="btn-map" title="Recentrer sur l'Europe"><i data-lucide="maximize-2"></i> Vue Europe</button>
     </div>
     <div id="legend"></div>
   </main>
 </div>
+
+<aside id="detail-drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="drawer-head-text">
+      <span id="d-kicker" class="drawer-kicker mono"></span>
+      <h2 id="d-title"></h2>
+    </div>
+    <button id="btn-close-drawer" class="icon-btn" title="Fermer"><i data-lucide="x"></i></button>
+  </div>
+  <div class="drawer-body" id="d-body"></div>
+</aside>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
 <script src="static/app.js"></script>
 </body>
 </html>

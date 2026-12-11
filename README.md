@@ -42,12 +42,12 @@ maison à deux niveaux, alignée sur ces référentiels :
 
 | Domaine | Exemples de méthodes |
 |---|---|
-| `MILITAIRE` | `SURFACE_TO_AIR`, `DRONE_INCURSION`, `VIOLATION_ESPACE_AERIEN` |
+| `MILITAIRE` | `SURFACE_TO_AIR`, `DRONE_INCURSION`, `VIOLATION_ESPACE_AERIEN`, `ATTAQUE_CIVILS` |
 | `CYBER` | `ESPIONNAGE`, `SABOTAGE_WIPER` |
-| `MARITIME_INFRA` | `SABOTAGE_INFRA`, `COUPURE_CABLE` |
+| `MARITIME_INFRA` | `SABOTAGE_INFRA`, `COUPURE_CABLE`, `SABOTAGE_FERROVIAIRE` |
 | `AERIEN_GNSS` | `BOUILLAGE_GNSS` |
 | `INFORMATION` | `FIMI` |
-| `AGENT_COVERT` | `ASSASSINAT`, `EMPOISONNEMENT`, `SABOTAGE_EXPLOSIF`, `COUP_ETAT` |
+| `AGENT_COVERT` | `ASSASSINAT`, `EMPOISONNEMENT`, `ENLEVEMENT`, `SABOTAGE_EXPLOSIF`, `INCENDIE_CRIMINEL`, `COUP_ETAT` |
 
 Chaque incident porte un niveau d'attribution : `justice` (condamnation /
 investigation judiciaire conclue) > `officiel` (attribution gouvernementale ou

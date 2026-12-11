@@ -494,4 +494,300 @@ SEED_INCIDENTS = [
             },
         ],
     },
+    {
+        "id": "kohver-2014",
+        "title": "Enlèvement de l'agent estonien Eston Kohver",
+        "description": (
+            "Un officier du service de contre-espionnage estonien (Kapo) est enlevé sur le "
+            "territoire estonien par des agents du FSB russes, transpondeur brouillé. Il est "
+            "condamné en Russie puis échangé contre un espion russe en 2015."
+        ),
+        "occurred_at": "2014-09-05",
+        "country": "Estonie",
+        "lat": 59.16,
+        "lon": 27.45,
+        "domain": "AGENT_COVERT",
+        "method": "ENLEVEMENT",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": ["violation_traite"],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Eston Kohver",
+                "url": "https://en.wikipedia.org/wiki/Eston_Kohver",
+            }
+        ],
+    },
+    {
+        "id": "gebrev-2015",
+        "title": "Empoisonnement d'Emilian Gebrev en Bulgarie",
+        "description": (
+            "L'homme d'affaires bulgare Emilian Gebrev, armateur de munitions vendues à "
+            "l'Ukraine, ainsi que son fils et un employé, sont empoisonnés à Sofia en mai 2015. "
+            "La Bulgarie a demandé l'extradition de trois officiers du GRU soupçonnés, dont "
+            "les suspects de Salisbury."
+        ),
+        "occurred_at": "2015-04-28",
+        "country": "Bulgarie",
+        "lat": 42.7,
+        "lon": 23.32,
+        "domain": "AGENT_COVERT",
+        "method": "EMPOISONNEMENT",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 3,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Novichok agent (section Poisoning of Emilian Gebrev)",
+                "url": "https://en.wikipedia.org/wiki/Novichok",
+            }
+        ],
+    },
+    {
+        "id": "macron-leaks-2017",
+        "title": "Fuite des e-mails de campagne d'Emmanuel Macron (MacronLeaks)",
+        "description": (
+            "Environ 9 Go de documents internes de la campagne présidentielle française fuitent "
+            "à quelques heures de l'interdiction de campagne. Les analystes attribuent l'opération "
+            "aux hackeurs d'APT28 (GRU), sans confirmation de l'ANSSI ; relayée massivement par "
+            "les comptes pro-Kremlin."
+        ),
+        "occurred_at": "2017-05-05",
+        "country": "France",
+        "lat": 48.8566,
+        "lon": 2.3522,
+        "domain": "CYBER",
+        "method": "ESPIONNAGE_CYBER",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "faisceau_d_indices",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2017 Macron e-mail leaks",
+                "url": "https://en.wikipedia.org/wiki/2017_Macron_e-mail_leaks",
+            }
+        ],
+    },
+    {
+        "id": "amesbury-2018",
+        "title": "Empoisonnement au Novitchok d'Amesbury (décès de Dawn Sturgess)",
+        "description": (
+            "Deux résidents britanniques sont empoisonnés au Novitchok à Amesbury, à quelques "
+            "kilomètres de Salisbury, après contact avec un flacon résiduel. Dawn Sturgess meurt "
+            "le 8 juillet ; l'enquête publique britannique conclut à la responsabilité morale "
+            "directe de Poutine."
+        ),
+        "occurred_at": "2018-06-30",
+        "country": "Royaume-Uni",
+        "lat": 51.168,
+        "lon": -1.78,
+        "domain": "AGENT_COVERT",
+        "method": "EMPOISONNEMENT",
+        "zone": "nato_eu",
+        "dead": 1,
+        "wounded": 1,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2018 Amesbury poisonings",
+                "url": "https://en.wikipedia.org/wiki/2018_Amesbury_poisonings",
+            }
+        ],
+    },
+    {
+        "id": "bucha-2022",
+        "title": "Massacre de Boutcha (occupation russe de la banlieue de Kiev)",
+        "description": (
+            "Pendant l'occupation russe du nord de Kiev, environ 458 civils sont tués à Boutcha "
+            "selon les autorités ukrainiennes (73 à 178 selon le HCDH). Les images d'exécutions "
+            "sommaires provoquent une vague d'indignation mondiale et des enquêtes de la CPI."
+        ),
+        "occurred_at": "2022-03-05",
+        "country": "Ukraine",
+        "lat": 50.546,
+        "lon": 30.223,
+        "domain": "MILITAIRE",
+        "method": "ATTAQUE_CIVILS",
+        "zone": "conflict",
+        "dead": 458,
+        "wounded": 0,
+        "critical_damage": False,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Bucha massacre",
+                "url": "https://en.wikipedia.org/wiki/Bucha_massacre",
+            }
+        ],
+    },
+    {
+        "id": "rail-germany-2022",
+        "title": "Sabotage des câbles de la Deutsche Bahn dans le nord de l'Allemagne",
+        "description": (
+            "Coupures simultanées de câbles de signalisation ferroviaire près de Berlin et "
+            "Dortmund : le trafic de la Deutsche Bahn est paralysé pendant des heures, le "
+            "procureur fédéral ouvre une enquête. L'hypothèse russe est évoquée mais reste non "
+            "établie."
+        ),
+        "occurred_at": "2022-10-08",
+        "country": "Allemagne",
+        "lat": 52.37,
+        "lon": 9.73,
+        "domain": "MARITIME_INFRA",
+        "method": "SABOTAGE_FERROVIAIRE",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "dispute",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "October 2022 German railway attack",
+                "url": "https://en.wikipedia.org/wiki/October_2022_German_railway_attack",
+            },
+            {
+                "publisher": "Euronews",
+                "title": "Sabotage disrupts train travel in northern Germany",
+                "url": "https://www.euronews.com/2022/10/08/sabotage-disrupts-train-travel-in-northern-germany",
+            },
+        ],
+    },
+    {
+        "id": "kyivstar-2023",
+        "title": "Cyberattaque destructrice contre Kyivstar (opérateur mobile ukrainien)",
+        "description": (
+            "Le SBU attribue au Sandworm (GRU unité 74455) la destruction de données chez "
+            "Kyivstar : plus de 24 millions d'abonnés privés de réseau, service téléphonique "
+            "d'urgence interrompu. Première attaque wiper de l'histoire contre un réseau de "
+            "télécoms ukrainien."
+        ),
+        "occurred_at": "2023-12-12",
+        "country": "Ukraine",
+        "lat": 50.45,
+        "lon": 30.52,
+        "domain": "CYBER",
+        "method": "SABOTAGE_WIPER",
+        "zone": "conflict",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "2023 Kyivstar cyberattack",
+                "url": "https://en.wikipedia.org/wiki/2023_Kyivstar_cyberattack",
+            }
+        ],
+    },
+    {
+        "id": "london-arson-2024",
+        "title": "Incendie criminel d'un entrepôt à Londres (soutien à l'Ukraine)",
+        "description": (
+            "Un entrepôt londonien appartenant à un homme d'affaires ukrainien, utilisé pour "
+            "approvisionner l'Ukraine, est incendié le 20 mars 2024. L'enquête relie le feu au "
+            "réseau Wagner/BPM Intelligence ; cinq hommes sont accusés au Royaume-Uni en 2025."
+        ),
+        "occurred_at": "2024-03-20",
+        "country": "Royaume-Uni",
+        "lat": 51.5,
+        "lon": 0.05,
+        "domain": "AGENT_COVERT",
+        "method": "INCENDIE_CRIMINEL",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "faisceau_d_indices",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Russian sabotage operations in Europe",
+                "url": "https://en.wikipedia.org/wiki/Russian_sabotage_operations_in_Europe",
+            }
+        ],
+    },
+    {
+        "id": "ikea-vilnius-2024",
+        "title": "Incendie criminel du magasin IKEA de Vilnius",
+        "description": (
+            "Le 8 mai 2024, un incendie criminel ravage le magasin IKEA de Vilnius (Lithuanie). "
+            "Le feu est rattaché au même réseau de sabotage que l'incendie de Marywilska 44 à "
+            "Varsovie, attribué aux services russes par les autorités polonaises et lituaniennes."
+        ),
+        "occurred_at": "2024-05-08",
+        "country": "Lituanie",
+        "lat": 54.687,
+        "lon": 25.28,
+        "domain": "AGENT_COVERT",
+        "method": "INCENDIE_CRIMINEL",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "faisceau_d_indices",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Russian sabotage operations in Europe",
+                "url": "https://en.wikipedia.org/wiki/Russian_sabotage_operations_in_Europe",
+            }
+        ],
+    },
+    {
+        "id": "marywilska-2024",
+        "title": "Incendie criminel du centre commercial Marywilska 44 à Varsovie",
+        "description": (
+            "Le 12 mai 2024, un incendie ravage le plus grand centre commercial d'Europe de l'Est, "
+            "détenant 1 400 magasins. En mai 2025, le Premier ministre polonais Donald Tusk accuse "
+            "officiellement les services russes : des complices polonais recrutés par la Russie "
+            "sont inculpés."
+        ),
+        "occurred_at": "2024-05-12",
+        "country": "Pologne",
+        "lat": 52.373,
+        "lon": 20.973,
+        "domain": "AGENT_COVERT",
+        "method": "INCENDIE_CRIMINEL",
+        "zone": "nato_eu",
+        "dead": 0,
+        "wounded": 0,
+        "critical_damage": True,
+        "escalations": [],
+        "attribution": "officiel",
+        "sources": [
+            {
+                "publisher": "Wikipedia",
+                "title": "Marywilska 44",
+                "url": "https://en.wikipedia.org/wiki/Marywilska_44",
+            },
+            {
+                "publisher": "Associated Press",
+                "title": "Poland blames Russian services for fire at Warsaw shopping center",
+                "url": "https://apnews.com/article/poland-russia-420187f5755036f6f61c65122c11348f",
+            },
+        ],
+    },
 ]

@@ -95,6 +95,33 @@ class TestApi:
     def test_bad_domain(self, client):
         assert client.get("/api/incidents", params={"domain": "X"}).status_code == 400
 
+    def test_recherche_plein_texte(self, client):
+        data = client.get("/api/incidents", params={"q": "Novitchok"}).json()
+        ids = {i["id"] for i in data["incidents"]}
+        assert {"salisbury-2018", "amesbury-2018"} <= ids
+        vide = client.get("/api/incidents", params={"q": "xkcd ImpossibleMot"}).json()
+        assert vide["count"] == 0
+
+    def test_filtre_zone_et_letal(self, client):
+        data = client.get(
+            "/api/incidents", params={"zone": "nato_eu", "has_deaths": True}
+        ).json()
+        assert data["count"] > 0
+        assert all(i["zone"] == "nato_eu" and i["dead"] > 0 for i in data["incidents"])
+        assert client.get("/api/incidents", params={"zone": "mars"}).status_code == 400
+
+    def test_components_exposes(self, client):
+        data = client.get("/api/incidents").json()
+        khangoshvili = next(i for i in data["incidents"] if i["id"] == "khangoshvili-2019")
+        assert khangoshvili["components"] == {
+            "W_zone": 3.0,
+            "W_humain": 4.0,
+            "W_escalade": 0.0,
+            "attribution_multiplier": 1.0,
+        }
+        geo = client.get("/api/incidents/geojson").json()
+        assert geo["features"][0]["properties"]["components"]["W_zone"] in (0.0, 2.0, 3.0)
+
     def test_stats(self, client):
         data = client.get("/api/stats").json()
         assert data["total"] >= 17

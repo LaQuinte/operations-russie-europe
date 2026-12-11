@@ -14,9 +14,19 @@
 </header>
 <main>
   <aside id="filters">
+    <input id="f-search" type="search" placeholder="Rechercher (Novitchok, câble, GRU…)">
+    <div id="presets">
+      <button data-preset="eu-nato" title="UE/OTAN, gravité ≥ 4">🛡️ Menaces UE/OTAN</button>
+      <button data-preset="lethal" title="Incidents avec décès">💀 Cas létaux</button>
+      <button data-preset="gru-fsb" title="Recherche GRU">🕵️ GRU / FSB</button>
+      <button data-preset="air" title="Domaine militaire (drones, incursions)">✈️ Aérien & drones</button>
+    </div>
     <h2>Filtres</h2>
     <label>Domaine
       <select id="f-domain"><option value="">Tous</option></select>
+    </label>
+    <label>Zone
+      <select id="f-zone"><option value="">Toutes</option></select>
     </label>
     <label>Attribution
       <select id="f-attribution"><option value="">Toutes</option></select>
@@ -24,11 +34,19 @@
     <label>Gravité minimale : <span id="f-score-val">0</span>
       <input type="range" id="f-score" min="0" max="10" step="0.5" value="0">
     </label>
+    <label class="checkbox">Cas létaux uniquement
+      <input type="checkbox" id="f-lethal">
+    </label>
     <label>Année de début
       <input type="number" id="f-since" min="2010" max="2030" value="2010">
     </label>
-    <button id="f-reset">Réinitialiser</button>
-    <div id="stats"></div>
+    <div class="btn-row">
+      <button id="f-reset">Réinitialiser</button>
+      <button id="f-export">Exporter JSON</button>
+    </div>
+    <div id="kpis"></div>
+    <h2>Journal chronologique</h2>
+    <div id="incident-list"></div>
   </aside>
   <section id="map-wrap">
     <div id="map"></div>

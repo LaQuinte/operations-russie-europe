@@ -40,6 +40,9 @@ def query_incidents(
     min_score: float | None = None,
     since: str | None = None,
     until: str | None = None,
+    q: str | None = None,
+    zone: str | None = None,
+    has_deaths: bool = False,
 ):
     clauses = []
     params: list = []
@@ -61,11 +64,36 @@ def query_incidents(
     if until:
         clauses.append("occurred_at <= ?")
         params.append(until)
+    if zone:
+        clauses.append("zone = ?")
+        params.append(zone)
+    if has_deaths:
+        clauses.append("dead > 0")
+    if q:
+        for token in (t for t in q.split() if t):
+            like = f"%{token}%"
+            clauses.append(
+                "(title LIKE ? OR description LIKE ? OR country LIKE ? OR method LIKE ?)"
+            )
+            params.extend([like, like, like, like])
     sql = "SELECT * FROM incidents"
     if clauses:
         sql += " WHERE " + " AND ".join(clauses)
     sql += " ORDER BY occurred_at DESC"
-    return [db.row_to_incident(row) for row in conn.execute(sql, params)]
+    return [with_components(db.row_to_incident(row)) for row in conn.execute(sql, params)]
+
+
+def with_components(incident: dict) -> dict:
+    """Expose le détail de calcul de la gravité pour l'audit côté client."""
+    incident["components"] = {
+        "W_zone": scoring.w_zone(incident["zone"]),
+        "W_humain": scoring.w_humain(
+            incident["dead"], incident["wounded"], incident["critical_damage"]
+        ),
+        "W_escalade": scoring.w_escalade(incident["escalations"]),
+        "attribution_multiplier": scoring.attribution_multiplier(incident["attribution"]),
+    }
+    return incident
 
 
 @app.get("/api/incidents")
@@ -76,14 +104,20 @@ def list_incidents(
     min_score: float | None = Query(default=None, ge=0, le=10),
     since: str | None = None,
     until: str | None = None,
+    q: str | None = None,
+    zone: str | None = None,
+    has_deaths: bool = False,
 ):
     if domain and domain not in DOMAINS:
         raise HTTPException(400, f"Domaine inconnu : {domain}")
     if attribution and attribution not in ATTRIBUTION_LEVELS:
         raise HTTPException(400, f"Attribution inconnue : {attribution}")
+    if zone and zone not in scoring.taxonomy.ZONES:
+        raise HTTPException(400, f"Zone inconnue : {zone}")
     with db.ensure_db() as conn:
         incidents = query_incidents(
-            conn, domain, country, attribution, min_score, since, until
+            conn, domain, country, attribution, min_score, since, until,
+            q=q, zone=zone, has_deaths=has_deaths,
         )
         source_rows = conn.execute(
             """SELECT s.*, isx.incident_id FROM sources s
@@ -111,10 +145,14 @@ def incidents_geojson(
     min_score: float | None = Query(default=None, ge=0, le=10),
     since: str | None = None,
     until: str | None = None,
+    q: str | None = None,
+    zone: str | None = None,
+    has_deaths: bool = False,
 ):
     with db.ensure_db() as conn:
         incidents = query_incidents(
-            conn, domain, country, attribution, min_score, since, until
+            conn, domain, country, attribution, min_score, since, until,
+            q=q, zone=zone, has_deaths=has_deaths,
         )
     features = [
         {
@@ -139,6 +177,7 @@ def incidents_geojson(
                 "attribution": i["attribution"],
                 "score": i["score"],
                 "absolute_score": i["absolute_score"],
+                "components": i["components"],
             },
         }
         for i in incidents

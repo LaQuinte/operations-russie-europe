@@ -61,6 +61,8 @@ toggleControl.onAdd = () => {
 toggleControl.addTo(map);
 
 const layerGroup = L.layerGroup().addTo(map);
+const markersById = {};
+let lastIncidents = [];
 
 function scoreColor(score) {
   if (score >= 8) return "#8b0000";
@@ -80,6 +82,14 @@ function circleMarker(feature) {
   });
 }
 
+function breakdownHtml(components, score, absoluteScore) {
+  if (!components) return "";
+  const c = components;
+  return `<p class="meta breakdown">Calcul : 2 + zone ${c.W_zone} + humain ${c.W_humain} + escalade ${c.W_escalade}`
+    + ` = ${Math.min(10, 2 + c.W_zone + c.W_humain + c.W_escalade)} × ${c.attribution_multiplier}`
+    + ` (confiance) → Europe ${score.toFixed(2)} · absolue ${absoluteScore.toFixed(2)}</p>`;
+}
+
 function popupHtml(feature) {
   const p = feature.properties;
   const sources = (p.sources || [])
@@ -95,25 +105,77 @@ function popupHtml(feature) {
     ${ZONE_LABELS[p.zone] || p.zone} · ${human} · ${ATTRIBUTION_LABELS[p.attribution] || p.attribution}${esc}</p>
     <p class="score" style="background:${scoreColor(p.score)}">Gravité Europe : ${p.score.toFixed(2)} / 10</p>
     <p class="score" style="background:${scoreColor(p.absolute_score)}">Gravité absolue : ${p.absolute_score.toFixed(2)} / 10</p>
+    ${breakdownHtml(p.components, p.score, p.absolute_score)}
     ${sources ? `<p class="meta">Sources : ${sources}</p>` : ""}
   </div>`;
 }
 
-async function load() {
+function readFilters() {
   const params = new URLSearchParams();
   const domain = document.getElementById("f-domain").value;
+  const zone = document.getElementById("f-zone").value;
   const attribution = document.getElementById("f-attribution").value;
   const minScore = document.getElementById("f-score").value;
   const since = document.getElementById("f-since").value;
+  const q = document.getElementById("f-search").value.trim();
+  const lethal = document.getElementById("f-lethal").checked;
   if (domain) params.set("domain", domain);
+  if (zone) params.set("zone", zone);
   if (attribution) params.set("attribution", attribution);
   if (minScore > 0) params.set("min_score", minScore);
   if (since) params.set("since", since + "-01-01");
+  if (q) params.set("q", q);
+  if (lethal) params.set("has_deaths", "true");
+  return params;
+}
+
+function renderKpis(list) {
+  const incidents = list.incidents;
+  const deaths = incidents.reduce((acc, i) => acc + (i.dead || 0), 0);
+  const wounded = incidents.reduce((acc, i) => acc + (i.wounded || 0), 0);
+  const avg = incidents.length
+    ? (incidents.reduce((acc, i) => acc + i.score, 0) / incidents.length).toFixed(1)
+    : "0.0";
+  const max = incidents.length ? Math.max(...incidents.map((i) => i.score)).toFixed(1) : "0.0";
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><span>${list.count}</span>incident(s)</div>
+    <div class="kpi"><span>${deaths.toLocaleString("fr-FR")}</span>mort(s)</div>
+    <div class="kpi"><span>${wounded.toLocaleString("fr-FR")}</span>blessé(s)</div>
+    <div class="kpi"><span>${avg}</span>gravité moy.</div>
+    <div class="kpi"><span>${max}</span>gravité max</div>`;
+}
+
+function renderIncidentList(list) {
+  const container = document.getElementById("incident-list");
+  container.innerHTML = "";
+  list.incidents.forEach((i) => {
+    const item = document.createElement("div");
+    item.className = "incident-item";
+    item.innerHTML = `
+      <div class="incident-date">${i.occurred_at} · ${i.country}</div>
+      <div class="incident-title">${i.title}</div>
+      <span class="incident-score" style="background:${scoreColor(i.score)}">${i.score.toFixed(1)}</span>`;
+    item.addEventListener("click", () => focusIncident(i.id));
+    container.appendChild(item);
+  });
+}
+
+function focusIncident(id) {
+  const layer = markersById[id];
+  if (!layer) return;
+  map.flyTo(layer.getLatLng(), Math.max(map.getZoom(), 6), { duration: 0.8 });
+  layer.openPopup();
+}
+
+async function load() {
+  const params = readFilters();
 
   layerGroup.clearLayers();
+  for (const key of Object.keys(markersById)) delete markersById[key];
   const res = await fetch("/api/incidents/geojson?" + params.toString());
   const geo = await res.json();
   const list = await (await fetch("/api/incidents?" + params.toString())).json();
+  lastIncidents = list;
 
   L.geoJSON(geo, {
     pointToLayer: (feature, latlng) => {
@@ -121,12 +183,14 @@ async function load() {
       feature.properties.sources = list.incidents.find((i) => i.id === feature.properties.id)?.sources || [];
       return circleMarker(feature);
     },
-    onEachFeature: (feature, layer) => layer.bindPopup(popupHtml(feature)),
+    onEachFeature: (feature, layer) => {
+      markersById[feature.properties.id] = layer;
+      layer.bindPopup(popupHtml(feature));
+    },
   }).addTo(layerGroup);
 
-  document.getElementById("stats").innerHTML =
-    `<p><strong>${list.count}</strong> incident(s) affiché(s)</p>` +
-    `<p>Gravité max : ${Math.max(0, ...list.incidents.map((i) => i.score)).toFixed(2)}</p>`;
+  renderKpis(list);
+  renderIncidentList(list);
 
   const byDomain = {};
   list.incidents.forEach((i) => (byDomain[i.domain] = (byDomain[i.domain] || 0) + 1));
@@ -136,25 +200,76 @@ async function load() {
       .join("");
 }
 
+function applyPreset(name) {
+  document.getElementById("f-domain").value = "";
+  document.getElementById("f-zone").value = "";
+  document.getElementById("f-attribution").value = "";
+  document.getElementById("f-score").value = 0;
+  document.getElementById("f-score-val").textContent = "0";
+  document.getElementById("f-lethal").checked = false;
+  document.getElementById("f-search").value = "";
+
+  if (name === "eu-nato") {
+    document.getElementById("f-zone").value = "nato_eu";
+    document.getElementById("f-score").value = 4;
+    document.getElementById("f-score-val").textContent = "4";
+  } else if (name === "lethal") {
+    document.getElementById("f-lethal").checked = true;
+  } else if (name === "gru-fsb") {
+    document.getElementById("f-search").value = "GRU";
+  } else if (name === "air") {
+    document.getElementById("f-domain").value = "MILITAIRE";
+  }
+  load();
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(lastIncidents, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `operations-russie-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 async function initFilters() {
-  const doc = await (await fetch("/api/scoring")).json();
-  const domainSel = document.getElementById("f-domain");
   Object.entries(DOMAINS).forEach(([k, v]) => {
-    domainSel.add(new Option(v.label, k));
+    document.getElementById("f-domain").add(new Option(v.label, k));
   });
-  const attrSel = document.getElementById("f-attribution");
-  Object.entries(ATTRIBUTION_LABELS).forEach(([k, v]) => attrSel.add(new Option(v, k)));
+  Object.entries(ZONE_LABELS).forEach(([k, v]) => {
+    document.getElementById("f-zone").add(new Option(v, k));
+  });
+  Object.entries(ATTRIBUTION_LABELS).forEach(([k, v]) => {
+    document.getElementById("f-attribution").add(new Option(v, k));
+  });
+
   document.getElementById("f-score").addEventListener("input", (e) => {
     document.getElementById("f-score-val").textContent = e.target.value;
   });
-  ["f-domain", "f-attribution", "f-score", "f-since"].forEach((id) =>
+
+  ["f-domain", "f-zone", "f-attribution", "f-score", "f-since", "f-lethal"].forEach((id) =>
     document.getElementById(id).addEventListener("change", load)
   );
+
+  let searchTimer = null;
+  document.getElementById("f-search").addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(load, 300);
+  });
+
+  document.querySelectorAll("#presets button").forEach((btn) =>
+    btn.addEventListener("click", () => applyPreset(btn.dataset.preset))
+  );
+
+  document.getElementById("f-export").addEventListener("click", exportJson);
+
   document.getElementById("f-reset").addEventListener("click", () => {
-    document.getElementById("f-domain").value = "";
-    document.getElementById("f-attribution").value = "";
+    ["f-domain", "f-zone", "f-attribution"].forEach((id) => (document.getElementById(id).value = ""));
     document.getElementById("f-score").value = 0;
     document.getElementById("f-score-val").textContent = "0";
+    document.getElementById("f-lethal").checked = false;
+    document.getElementById("f-search").value = "";
     document.getElementById("f-since").value = 2010;
     load();
   });

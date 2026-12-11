@@ -24,11 +24,13 @@ body {
 .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
 .accent { color: #fbbf24; }
 
-svg { width: 14px; height: 14px; flex-shrink: 0; }
-.brand-icon svg { width: 18px; height: 18px; }
-svg.amber { color: #fbbf24; }
-svg.orange { color: #fb923c; }
-svg.sky { color: #38bdf8; }
+/* Cibler uniquement les icônes Lucide : une règle svg globale écraserait le
+   renderer vectoriel de Leaflet (les marqueurs sont dessinés dans un <svg>). */
+svg.lucide { width: 14px; height: 14px; flex-shrink: 0; }
+.brand-icon svg.lucide { width: 18px; height: 18px; }
+svg.lucide.amber { color: #fbbf24; }
+svg.lucide.orange { color: #fb923c; }
+svg.lucide.sky { color: #38bdf8; }
 .count-badge {
   padding: 1px 6px;
   border-radius: 999px;

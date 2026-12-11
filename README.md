@@ -113,12 +113,27 @@ curl -X POST localhost:8000/api/staging/13/reject
   requête par défaut centrée Russie × actions hybrides × Europe. Personnalisable
   via `--query`. Un article est un *lead*, pas un incident : la validation est
   obligatoire.
+- **ACLED** (`app/ingest/acled.py`) : incidents armés structurés et géolocalisés.
+  Nécessite un compte gratuit (https://acleddata.com/register/) puis :
+
+  ```
+  export ACLED_EMAIL="vous@exemple.fr"
+  export ACLED_KEY="votre-cle-d-acces"        # clé visible dans votre espace ACLED
+  # ou : export ACLED_PASSWORD="..."          # mode OAuth (token demandé à chaque exécution)
+
+  python -m app.ingest --source acled --timespan 30d
+  ```
+
+  Seuls les événements impliquant un acteur russe (actor1/actor2) sont stagés,
+  avec zone proposée automatiquement (UE/OTAN, pays tiers, zone de conflit).
+  La source de presse originale citée par ACLED est conservée dans le payload
+  (`original_source`) : ajoutez son URL à la validation quand c'est possible.
 - **Déduplication** : hash `connecteur:identifiant externe` unique en base ;
   relancer l'ingestion est idempotent.
 - **Traçabilité** : le candidat conserve l'URL source, l'éditeur et la charge
   utile brute (JSON `payload`), même après rejet.
-- Connecteurs prévus ensuite (nécessitent un compte) : ACLED (clé API gratuite),
-  EUvsDisinfo (serveur MCP sur demande), GPSJam (données ADS-B).
+- Connecteurs prévus ensuite : EUvsDisinfo (serveur MCP sur demande),
+  GPSJam (données ADS-B).
 
 ## Feuille de route
 

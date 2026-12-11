@@ -7,7 +7,7 @@ import uuid
 import pytest
 
 from app import db, scoring, seed
-from app.ingest import base, gdelt
+from app.ingest import acled, base, gdelt
 from app.main import app
 from app.seed import insert_incident
 from app.seed_data import SEED_INCIDENTS
@@ -405,6 +405,89 @@ class TestGdeltParsing:
             "https://example.org", 429, "x", hdrs={"Retry-After": "pas-une-date"}, fp=None,
         )
         assert gdelt.retry_after_seconds(invalide) is None
+
+
+class TestAcled:
+    EVENT = {
+        "event_id_cnty": "POL12345",
+        "event_date": "2026-12-08",
+        "event_type": "Air/drone strike",
+        "sub_event_type": "Drone strike",
+        "actor1": "Russia: Armed Forces (2014-)",
+        "actor2": "Military of Poland (2015-)",
+        "country": "Poland",
+        "location": "Bialystok",
+        "latitude": "53.13",
+        "longitude": "23.16",
+        "fatalities": "2",
+        "notes": "Russian drones struck an infrastructure site.",
+        "source": "Reuters",
+    }
+
+    def test_mapping_et_zone_proposee(self):
+        raw = acled.to_raw(self.EVENT)
+        assert raw.connector == "acled"
+        assert raw.external_id == "POL12345"
+        assert raw.published_at == "2026-12-08"
+        assert raw.payload["proposed_zone"] == "nato_eu"
+        assert raw.payload["original_source"] == "Reuters"
+
+    def test_filtre_acteur_russe(self):
+        assert acled.is_russian_operation(self.EVENT) is True
+        autre = {**self.EVENT, "actor1": "Military of Ukraine (2014-)", "actor2": ""}
+        assert acled.is_russian_operation(autre) is False
+
+    def test_guess_zone(self):
+        assert acled.guess_zone("Estonia") == "nato_eu"
+        assert acled.guess_zone("Moldova") == "third_country"
+        assert acled.guess_zone("Ukraine") == "conflict"
+        assert acled.guess_zone("Brésil") is None
+        assert acled.guess_zone(None) is None
+
+    def test_credentials_manquants(self, monkeypatch):
+        monkeypatch.delenv("ACLED_EMAIL", raising=False)
+        monkeypatch.delenv("ACLED_KEY", raising=False)
+        monkeypatch.delenv("ACLED_PASSWORD", raising=False)
+        with pytest.raises(RuntimeError, match="Identifiants ACLED manquants"):
+            acled.fetch()
+
+    def test_fetch_avec_cle(self, monkeypatch):
+        import io
+        fixture = json.dumps({"status": "success", "data": [self.EVENT]}).encode()
+        captured = {}
+
+        class FakeResponse(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_urlopen(request, timeout=0):
+            captured["url"] = request.full_url
+            captured["headers"] = dict(request.header_items())
+            return FakeResponse(fixture)
+
+        monkeypatch.setenv("ACLED_EMAIL", "user@example.org")
+        monkeypatch.setenv("ACLED_KEY", "secret-key")
+        monkeypatch.delenv("ACLED_PASSWORD", raising=False)
+        monkeypatch.setattr(acled.urllib.request, "urlopen", fake_urlopen)
+
+        events = acled.fetch(days=15)
+        assert events[0]["event_id_cnty"] == "POL12345"
+        assert "key=secret-key" in captured["url"]
+        assert "email=user%40example.org" in captured["url"]
+        assert "Authorization" not in captured["headers"]
+
+    def test_collect_filtre_les_non_russes(self, monkeypatch):
+        non_russe = {**self.EVENT, "event_id_cnty": "UKR999", "actor1": "Military of Ukraine (2014-)"}
+        monkeypatch.setenv("ACLED_EMAIL", "user@example.org")
+        monkeypatch.setenv("ACLED_KEY", "secret-key")
+        monkeypatch.delenv("ACLED_PASSWORD", raising=False)
+        monkeypatch.setattr(acled, "fetch", lambda *a, **k: [self.EVENT, non_russe])
+        raws = acled.collect(timespan="7d")
+        assert len(raws) == 1
+        assert raws[0].external_id == "POL12345"
 
 
 class TestStagingErreurs:

@@ -43,7 +43,7 @@ Deux exigences fondatrices :
 La W_zone à 0 en zone de conflit est volontaire : l'indice mesure la **menace pour
 l'Europe**, pas la violence brute du conflit. La gravité absolue complète la lecture.
 
-## État actuel (janvier 2026)
+## État actuel
 
 - 27 incidents sourcés (2014 → 2025), enrichis acteur / traités / trajectoires
 - 57 tests unitaires (scoring, API, migration, ingestion, erreurs de staging)

@@ -26,11 +26,15 @@ app/
   taxonomy.py     taxonomie (domaines, méthodes, zones, attributions)
   scoring.py      calcul de l'indice de gravité
   db.py           schéma SQLite (conçu pour migrer vers PostgreSQL/PostGIS)
-  seed_data.py    jeu de données initial sourcé (~17 incidents, 2014→2025)
+  seed_data.py    jeu de données initial sourcé (27 incidents, 2014→2025, enrichis :
+                  acteur présumé, traités violés, trajectoires)
   main.py         API FastAPI (/api/incidents, /api/incidents.geojson, /api/stats)
-  seed.py         script d'initialisation
-static/           carte Leaflet (filtres, timeline, popups sourcés)
-tests/            tests unitaires du scoring et de l'API
+  seed.py         script d'initialisation (réinsertion + rescore automatiques au démarrage)
+static/           carte Leaflet sombre : panneau latéral (recherche, presets, fenêtre
+                  temporelle, journal), dossier de détail latéral, graphiques Chart.js
+                  (cliquer sur une colonne filtre la carte), trajectoires, couche
+                  infrastructures critiques, comparateur côte à côte, export JSON
+tests/            tests unitaires du scoring, de l'API et de l'ingestion
 ```
 
 ## Taxonomie

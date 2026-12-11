@@ -54,9 +54,22 @@ function setBasemap(mode) {
   darkMode.enabled = esriActive;
 }
 
+const infraLayer = L.layerGroup().addTo(map);
+const trajLayer = L.layerGroup().addTo(map);
 const layerGroup = L.layerGroup().addTo(map);
 const markersById = {};
 let lastIncidents = [];
+const layerToggles = { trajectories: true, infra: true };
+let compareSelection = [];
+
+const CRITICAL_INFRASTRUCTURE = [
+  { name: "Gazoduc Nord Stream 1 & 2 (saboté en 2022)", type: "pipeline", coords: [[59.95, 29.75], [57.8, 20.5], [55.2, 16.2], [54.87, 15.41], [54.15, 13.25]] },
+  { name: "Câble C-Lion1 (Finlande ↔ Allemagne)", type: "cable", coords: [[60.15, 24.95], [58.2, 20.4], [56.12, 18.45], [54.45, 13.8]] },
+  { name: "Câble BCS East-West (Suède ↔ Lituanie)", type: "cable", coords: [[56.65, 16.35], [56.12, 18.45], [55.7, 21.05]] },
+  { name: "Corridor ferroviaire Varsovie ↔ Lublin ↔ frontière UA", type: "corridor", coords: [[52.23, 21.01], [51.82, 21.48], [51.25, 22.57], [50.72, 23.85]] },
+  { name: "Zone persistante d'interférences GNSS (Baltique / Kaliningrad)", type: "gnss", center: [56.3, 19.5], radius: 260000 },
+];
+const INFRA_COLORS = { pipeline: "#f59e0b", cable: "#38bdf8", corridor: "#a3e635" };
 
 function scoreColor(score) {
   if (score >= 8) return "#8b0000";
@@ -99,6 +112,10 @@ function openDetail(id) {
     : i.wounded
       ? `${i.wounded.toLocaleString("fr-FR")} blessé(s)`
       : i.critical_damage ? "dégâts critiques" : "aucune victime";
+  const actorTile = i.actor ? tile("Acteur présumé", "user", i.actor, "full") : "";
+  const treaties = (i.treaties || []).length
+    ? `<div class="tile full"><div class="tile-label"><i data-lucide="scale"></i>Traités & droits violés</div><div class="treaty-chips">${i.treaties.map((t) => `<span class="chip">${t}</span>`).join("")}</div></div>`
+    : "";
   const sources = (i.sources || [])
     .map((s) => `<a href="${s.url}" target="_blank" rel="noopener"><i data-lucide="external-link"></i>${s.publisher}</a>`)
     .join("");
@@ -120,6 +137,7 @@ function openDetail(id) {
       ${tile("Fiabilité", "shield", ATTRIBUTION_LABELS[i.attribution] || i.attribution)}
       ${tile("Bilan humain", "skull", human, i.dead ? "full red" : "full")}
       ${tile("Coordonnées", "compass", `${i.lat.toFixed(4)}° N, ${i.lon.toFixed(4)}° E`, "full")}
+      ${actorTile}
       ${escalations}
     </div>
     <div class="tile full">
@@ -130,6 +148,7 @@ function openDetail(id) {
       <div class="tile-label"><i data-lucide="calculator"></i>Détail du calcul</div>
       <div class="tile-calc">${calc}</div>
     </div>
+    ${treaties}
     ${sources ? `<div class="tile full"><div class="tile-label"><i data-lucide="link-2"></i>Sources</div><div class="sources-list">${sources}</div></div>` : ""}`;
   refreshIcons();
   document.getElementById("detail-drawer").classList.add("open");
@@ -146,16 +165,25 @@ function readFilters() {
   const attribution = document.getElementById("f-attribution").value;
   const minScore = document.getElementById("f-score").value;
   const since = document.getElementById("f-since").value;
+  const until = document.getElementById("f-until").value;
   const q = document.getElementById("f-search").value.trim();
   const lethal = document.getElementById("f-lethal").checked;
   if (domain) params.set("domain", domain);
   if (zone) params.set("zone", zone);
   if (attribution) params.set("attribution", attribution);
   if (minScore > 0) params.set("min_score", minScore);
-  if (since) params.set("since", since + "-01-01");
+  params.set("since", since + "-01-01");
+  params.set("until", until + "-12-31");
   if (q) params.set("q", q);
   if (lethal) params.set("has_deaths", "true");
   return params;
+}
+
+function setYearWindow(start, end) {
+  if (start > end) end = start;
+  document.getElementById("f-since").value = start;
+  document.getElementById("f-until").value = end;
+  document.getElementById("year-label").textContent = `${start} — ${end}`;
 }
 
 function renderKpis(list) {
@@ -171,6 +199,44 @@ function renderKpis(list) {
     <div class="kpi-tile red"><span class="kpi-label">Décès / Blessés</span><span class="kpi-value">${deaths.toLocaleString("fr-FR")} / ${wounded.toLocaleString("fr-FR")}</span></div>
     <div class="kpi-tile purple"><span class="kpi-label">Gravité moy.</span><span class="kpi-value">${avg} / 10</span></div>
     <div class="kpi-tile amber"><span class="kpi-label">Gravité max</span><span class="kpi-value">${max} / 10</span></div>`;
+}
+
+function renderTrajectories(incidents) {
+  trajLayer.clearLayers();
+  if (!layerToggles.trajectories) return;
+  incidents
+    .filter((i) => i.trajectory)
+    .forEach((i) => {
+      const line = L.polyline(i.trajectory, {
+        color: "#fb923c", weight: 2, opacity: 0.85, dashArray: "6, 4",
+      });
+      line.bindTooltip(`Trajectoire : ${i.title}`, { sticky: true });
+      trajLayer.addLayer(line);
+    });
+}
+
+function renderInfra() {
+  infraLayer.clearLayers();
+  if (!layerToggles.infra) return;
+  CRITICAL_INFRASTRUCTURE.forEach((item) => {
+    if (item.type === "gnss") {
+      infraLayer.addLayer(
+        L.circle(item.center, {
+          radius: item.radius, color: "#38bdf8", weight: 1.5, dashArray: "4, 4",
+          fillColor: "#0284c7", fillOpacity: 0.08,
+        }).bindTooltip(`Zone GNSS : ${item.name}`, { sticky: true })
+      );
+    } else {
+      infraLayer.addLayer(
+        L.polyline(item.coords, {
+          color: INFRA_COLORS[item.type],
+          weight: item.type === "corridor" ? 3 : 2.5,
+          opacity: 0.75,
+          dashArray: item.type === "corridor" ? "8, 5" : null,
+        }).bindTooltip(item.name, { sticky: true })
+      );
+    }
+  });
 }
 
 function renderIncidentList(list) {
@@ -189,14 +255,22 @@ function renderIncidentList(list) {
     const deaths = i.dead
       ? `<span class="chip deaths">${i.dead.toLocaleString("fr-FR")} mort(s)</span>`
       : "";
+    const isCmp = compareSelection.includes(i.id);
     item.innerHTML = `
-      <div class="incident-date">${i.occurred_at} · ${i.country}</div>
+      <div class="incident-top">
+        <div class="incident-date">${i.occurred_at} · ${i.country}</div>
+        <button class="cmp-btn ${isCmp ? "on" : ""}" title="Sélectionner pour comparaison">${isCmp ? "✓ Cmp" : "+ Cmp"}</button>
+      </div>
       <div class="incident-title">${i.title}</div>
       <div class="incident-chips">
         <span class="chip">${DOMAINS[i.domain]?.label || i.domain}</span>
         ${zone}${deaths}
       </div>
       <span class="incident-score" style="background:${scoreColor(i.score)}">G ${i.score.toFixed(1)}</span>`;
+    item.querySelector(".cmp-btn").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      toggleCompareSelection(i.id);
+    });
     item.addEventListener("click", () => {
       container.querySelectorAll(".incident-item.active").forEach((el) => el.classList.remove("active"));
       item.classList.add("active");
@@ -218,6 +292,7 @@ async function load() {
   const params = readFilters();
 
   layerGroup.clearLayers();
+  trajLayer.clearLayers();
   for (const key of Object.keys(markersById)) delete markersById[key];
   const res = await fetch("/api/incidents/geojson?" + params.toString());
   const geo = await res.json();
@@ -242,9 +317,98 @@ async function load() {
   const byDomain = {};
   list.incidents.forEach((i) => (byDomain[i.domain] = (byDomain[i.domain] || 0) + 1));
   document.getElementById("legend").innerHTML =
+    `<div class="legend-title">Domaines d'opération</div>` +
     Object.entries(DOMAINS)
       .map(([k, v]) => `<span><i style="background:${v.color}"></i>${v.label}${byDomain[k] ? ` (${byDomain[k]})` : ""}</span>`)
-      .join("");
+      .join("") +
+    `<div class="legend-divider"></div>` +
+    `<span class="legend-line"><svg width="24" height="6"><line x1="0" y1="3" x2="24" y2="3" stroke="#fb923c" stroke-width="2" stroke-dasharray="5 3"/></svg>Trajectoire cinétique</span>` +
+    `<span class="legend-line"><svg width="24" height="6"><line x1="0" y1="3" x2="24" y2="3" stroke="#38bdf8" stroke-width="2.5"/></svg>Câbles, gazoducs & corridors</span>`;
+
+  renderTrajectories(list.incidents);
+  renderInfra();
+  renderCharts(list.incidents);
+}
+
+let chartByYear = null;
+let chartAttrSev = null;
+const ATTR_KEYS = Object.keys(ATTRIBUTION_LABELS);
+
+function renderCharts(incidents) {
+  const panel = document.getElementById("analytics-panel");
+  if (panel.classList.contains("hidden") || !window.Chart || !incidents.length) return;
+
+  const start = parseInt(document.getElementById("f-since").value, 10);
+  const end = parseInt(document.getElementById("f-until").value, 10);
+  const years = [];
+  for (let y = start; y <= end; y++) years.push(y);
+  const byYear = (y, militaire) =>
+    incidents.filter((i) => i.occurred_at.startsWith(String(y)) && (militaire ? i.domain === "MILITAIRE" : i.domain !== "MILITAIRE")).length;
+
+  const ctxYear = document.getElementById("chart-by-year").getContext("2d");
+  if (chartByYear) chartByYear.destroy();
+  chartByYear = new Chart(ctxYear, {
+    type: "bar",
+    data: {
+      labels: years,
+      datasets: [
+        { label: "Militaire", data: years.map((y) => byYear(y, true)), backgroundColor: "rgba(214, 39, 40, 0.78)" },
+        { label: "Autres domaines", data: years.map((y) => byYear(y, false)), backgroundColor: "rgba(34, 211, 238, 0.75)" },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (_, els) => {
+        if (els.length) {
+          const year = years[els[0].index];
+          setYearWindow(year, year);
+          load();
+        }
+      },
+      plugins: { legend: { labels: { color: "#cbd5e1", boxWidth: 10, font: { size: 10 } } } },
+      scales: {
+        x: { stacked: true, ticks: { color: "#94a3b8", font: { size: 9 } }, grid: { color: "rgba(51, 65, 85, 0.3)" } },
+        y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, precision: 0, color: "#94a3b8", font: { size: 9 } }, grid: { color: "rgba(51, 65, 85, 0.3)" } },
+      },
+    },
+  });
+
+  const buckets = [
+    { label: "≤ 4", test: (s) => s <= 4, color: "rgba(251, 191, 36, 0.75)" },
+    { label: "4–6", test: (s) => s > 4 && s <= 6, color: "rgba(249, 115, 22, 0.8)" },
+    { label: "6–8", test: (s) => s > 6 && s <= 8, color: "rgba(239, 68, 68, 0.8)" },
+    { label: "> 8", test: (s) => s > 8, color: "rgba(139, 0, 0, 0.85)" },
+  ];
+  const ctxAttr = document.getElementById("chart-attr-sev").getContext("2d");
+  if (chartAttrSev) chartAttrSev.destroy();
+  chartAttrSev = new Chart(ctxAttr, {
+    type: "bar",
+    data: {
+      labels: ATTR_KEYS.map((k) => ATTRIBUTION_LABELS[k]),
+      datasets: buckets.map((b) => ({
+        label: b.label,
+        data: ATTR_KEYS.map((a) => incidents.filter((i) => i.attribution === a && b.test(i.score)).length),
+        backgroundColor: b.color,
+      })),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick: (_, els) => {
+        if (!els.length) return;
+        const sel = document.getElementById("f-attribution");
+        const key = ATTR_KEYS[els[0].index];
+        sel.value = sel.value === key ? "" : key;
+        load();
+      },
+      plugins: { legend: { labels: { color: "#cbd5e1", boxWidth: 10, font: { size: 10 } } } },
+      scales: {
+        x: { stacked: true, ticks: { color: "#94a3b8", font: { size: 8 } }, grid: { color: "rgba(51, 65, 85, 0.3)" } },
+        y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, precision: 0, color: "#94a3b8", font: { size: 9 } }, grid: { color: "rgba(51, 65, 85, 0.3)" } },
+      },
+    },
+  });
 }
 
 function applyPreset(name) {
@@ -280,6 +444,67 @@ function exportJson() {
   URL.revokeObjectURL(url);
 }
 
+function updateCompareBadge() {
+  document.getElementById("compare-count-badge").textContent = `${compareSelection.length}/2`;
+}
+
+function toggleCompareSelection(id) {
+  if (compareSelection.includes(id)) {
+    compareSelection = compareSelection.filter((x) => x !== id);
+  } else {
+    if (compareSelection.length >= 2) compareSelection.shift();
+    compareSelection.push(id);
+  }
+  updateCompareBadge();
+  renderIncidentList(lastIncidents);
+}
+
+function compareCard(i) {
+  const treaties = (i.treaties || []).length
+    ? `<div class="treaty-chips">${i.treaties.map((t) => `<span class="chip">${t}</span>`).join("")}</div>`
+    : "";
+  return `<div class="compare-card">
+    <div class="compare-meta">${i.occurred_at} · ${i.country}</div>
+    <h3>${i.title}</h3>
+    <span class="score-pill" style="background:${scoreColor(i.score)}">Europe ${i.score.toFixed(2)} · absolue ${i.absolute_score.toFixed(2)}</span>
+    <div class="compare-grid">
+      <div><span>Domaine</span><strong>${DOMAINS[i.domain]?.label || i.domain}</strong></div>
+      <div><span>Typologie</span><strong>${i.method}</strong></div>
+      <div><span>Zone</span><strong>${ZONE_LABELS[i.zone] || i.zone}</strong></div>
+      <div><span>Fiabilité</span><strong>${ATTRIBUTION_LABELS[i.attribution] || i.attribution}</strong></div>
+      <div><span>Bilan</span><strong>${i.dead} mort(s) · ${i.wounded} blessé(s)</strong></div>
+      <div><span>Acteur</span><strong>${i.actor || "—"}</strong></div>
+    </div>
+    ${treaties}
+  </div>`;
+}
+
+function renderCompareCards() {
+  const ids = [
+    document.getElementById("compare-select-a").value,
+    document.getElementById("compare-select-b").value,
+  ];
+  document.getElementById("compare-body").innerHTML = ids
+    .map((id) => lastIncidents.incidents.find((i) => i.id === id))
+    .filter(Boolean)
+    .map(compareCard)
+    .join("");
+}
+
+function openCompare() {
+  const options = lastIncidents.incidents
+    .map((i) => `<option value="${i.id}">${i.occurred_at} — ${i.title}</option>`)
+    .join("");
+  const a = document.getElementById("compare-select-a");
+  const b = document.getElementById("compare-select-b");
+  a.innerHTML = options;
+  b.innerHTML = options;
+  a.value = compareSelection[0] || lastIncidents.incidents[0]?.id || "";
+  b.value = compareSelection[1] || lastIncidents.incidents[1]?.id || a.value;
+  renderCompareCards();
+  document.getElementById("compare-modal").classList.remove("hidden");
+}
+
 async function initFilters() {
   Object.entries(DOMAINS).forEach(([k, v]) => {
     document.getElementById("f-domain").add(new Option(v.label, k));
@@ -295,8 +520,18 @@ async function initFilters() {
     document.getElementById("f-score-val").textContent = e.target.value;
   });
 
-  ["f-domain", "f-zone", "f-attribution", "f-score", "f-since", "f-lethal"].forEach((id) =>
+  ["f-domain", "f-zone", "f-attribution", "f-score", "f-lethal"].forEach((id) =>
     document.getElementById(id).addEventListener("change", load)
+  );
+
+  ["f-since", "f-until"].forEach((id) =>
+    document.getElementById(id).addEventListener("input", () => {
+      setYearWindow(
+        parseInt(document.getElementById("f-since").value, 10),
+        parseInt(document.getElementById("f-until").value, 10)
+      );
+      load();
+    })
   );
 
   let searchTimer = null;
@@ -309,6 +544,42 @@ async function initFilters() {
     btn.addEventListener("click", () => applyPreset(btn.dataset.preset))
   );
 
+  document.getElementById("btn-toggle-trajectories").addEventListener("click", (e) => {
+    layerToggles.trajectories = !layerToggles.trajectories;
+    e.currentTarget.innerHTML = `<i data-lucide="route" class="orange"></i> Trajectoires : ${layerToggles.trajectories ? "ON" : "OFF"}`;
+    refreshIcons();
+    renderTrajectories(lastIncidents.incidents);
+  });
+  document.getElementById("btn-toggle-infra").addEventListener("click", (e) => {
+    layerToggles.infra = !layerToggles.infra;
+    e.currentTarget.innerHTML = `<i data-lucide="cable" class="sky"></i> Infrastructures : ${layerToggles.infra ? "ON" : "OFF"}`;
+    refreshIcons();
+    renderInfra();
+  });
+
+  document.getElementById("btn-toggle-analytics").addEventListener("click", () => {
+    const panel = document.getElementById("analytics-panel");
+    panel.classList.toggle("hidden");
+    setTimeout(() => {
+      map.invalidateSize();
+      renderCharts(lastIncidents.incidents);
+    }, 80);
+  });
+  document.getElementById("btn-close-analytics").addEventListener("click", () => {
+    document.getElementById("analytics-panel").classList.add("hidden");
+    setTimeout(() => map.invalidateSize(), 80);
+  });
+
+  document.getElementById("btn-open-compare").addEventListener("click", openCompare);
+  document.getElementById("btn-close-compare").addEventListener("click", () =>
+    document.getElementById("compare-modal").classList.add("hidden")
+  );
+  document.getElementById("compare-modal").addEventListener("click", (e) => {
+    if (e.target.id === "compare-modal") document.getElementById("compare-modal").classList.add("hidden");
+  });
+  document.getElementById("compare-select-a").addEventListener("change", renderCompareCards);
+  document.getElementById("compare-select-b").addEventListener("change", renderCompareCards);
+
   document.getElementById("btn-basemap-esri").addEventListener("click", () => setBasemap("esri"));
   document.getElementById("btn-basemap-osm").addEventListener("click", () => setBasemap("osm"));
   document.getElementById("btn-reset-view").addEventListener("click", () => map.setView([52, 20], 4));
@@ -318,7 +589,10 @@ async function initFilters() {
 
   document.getElementById("btn-close-drawer").addEventListener("click", closeDetail);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeDetail();
+    if (e.key === "Escape") {
+      closeDetail();
+      document.getElementById("compare-modal").classList.add("hidden");
+    }
   });
 
   document.getElementById("f-export").addEventListener("click", exportJson);
@@ -329,7 +603,7 @@ async function initFilters() {
     document.getElementById("f-score-val").textContent = "0";
     document.getElementById("f-lethal").checked = false;
     document.getElementById("f-search").value = "";
-    document.getElementById("f-since").value = 2010;
+    setYearWindow(2010, 2026);
     load();
   });
 }

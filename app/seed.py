@@ -33,8 +33,9 @@ def insert_incident(conn, incident: dict) -> None:
         """
         INSERT INTO incidents (id, title, description, occurred_at, country, lat, lon,
                                domain, method, zone, dead, wounded, critical_damage,
-                               escalations, attribution, raw_score, score)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                               escalations, attribution, raw_score, score,
+                               raw_absolute_score, absolute_score)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET title = excluded.title,
                                       description = excluded.description,
                                       occurred_at = excluded.occurred_at,
@@ -51,6 +52,8 @@ def insert_incident(conn, incident: dict) -> None:
                                       attribution = excluded.attribution,
                                       raw_score = excluded.raw_score,
                                       score = excluded.score,
+                                      raw_absolute_score = excluded.raw_absolute_score,
+                                      absolute_score = excluded.absolute_score,
                                       updated_at = datetime('now')
         """,
         (
@@ -71,6 +74,8 @@ def insert_incident(conn, incident: dict) -> None:
             incident["attribution"],
             result["raw_score"],
             result["score"],
+            result["raw_absolute_score"],
+            result["absolute_score"],
         ),
     )
     for source in incident.get("sources", []):
@@ -96,9 +101,11 @@ def rescore(conn) -> None:
             row["attribution"],
         )
         conn.execute(
-            """UPDATE incidents SET raw_score = ?, score = ?, updated_at = datetime('now')
+            """UPDATE incidents SET raw_score = ?, score = ?,
+               raw_absolute_score = ?, absolute_score = ?, updated_at = datetime('now')
                WHERE id = ?""",
-            (result["raw_score"], result["score"], row["id"]),
+            (result["raw_score"], result["score"], result["raw_absolute_score"],
+             result["absolute_score"], row["id"]),
         )
 
 

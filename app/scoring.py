@@ -1,4 +1,9 @@
-"""Indice de gravité : Score = min(10, 2 + W_zone + W_humain + W_escalade) × attribution."""
+"""Indices de gravité.
+
+Gravité Europe : Score = min(10, 2 + W_zone + W_humain + W_escalade) × attribution
+Gravité absolue : Score = min(10, 2 + W_humain + W_escalade) × attribution
+(mesure intrinsèque de l'acte, sans pondération territoriale)
+"""
 
 from . import taxonomy
 
@@ -44,17 +49,20 @@ def compute_score(
 ) -> dict:
     """Calcule l'indice de gravité d'un incident.
 
-    Retourne le score brut (plafonné à 10) et le score final pondéré par la
-    confiance d'attribution, plus le détail des composantes pour l'audit.
+    Retourne les scores bruts (plafonnés à 10) et les scores finaux pondérés par
+    la confiance d'attribution, plus le détail des composantes pour l'audit.
     """
     w_z = w_zone(zone)
     w_h = w_humain(dead, wounded, critical_damage)
     w_e = w_escalade(escalations)
     raw = min(taxonomy.MAX_SCORE, 2.0 + w_z + w_h + w_e)
+    raw_abs = min(taxonomy.MAX_SCORE, 2.0 + w_h + w_e)
     m = attribution_multiplier(attribution)
     return {
         "raw_score": round(raw, 2),
         "score": round(raw * m, 2),
+        "raw_absolute_score": round(raw_abs, 2),
+        "absolute_score": round(raw_abs * m, 2),
         "attribution_multiplier": m,
         "components": {"W_zone": w_z, "W_humain": w_h, "W_escalade": w_e},
     }

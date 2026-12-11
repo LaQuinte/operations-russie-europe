@@ -70,6 +70,14 @@ Score final = Score brut × multiplicateur d'attribution
 | Multiplicateur | ×1.0 justice · ×0.95 officiel · ×0.7 faisceau d'indices · ×0.6 contesté |
 
 Le score est recalculable à tout moment (voir `python -m app.seed --rescore`) :
+
+Deux indices sont calculés pour chaque incident :
+
+- **Gravité Europe** (`score`) : formule complète ci-dessus, mesure la menace pesant
+  sur le territoire UE/OTAN (W_zone domine) ;
+- **Gravité absolue** (`absolute_score`) : `min(10, 2 + W_humain + W_escalade) × multiplicateur`,
+  sans W_zone — mesure la gravité intrinsèque de l'acte (MH17 et Boutcha y rejoignent
+  le niveau des assassinats en Europe).
 un incident « suspecté » requalifié « confirmé » voit sa gravité actualisée,
 ce qui préserve l'objectivité dans le temps.
 

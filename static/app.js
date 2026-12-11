@@ -93,7 +93,8 @@ function popupHtml(feature) {
     <p>${p.description}</p>
     <p class="meta">${DOMAINS[p.domain]?.label || p.domain} / ${p.method}<br>
     ${ZONE_LABELS[p.zone] || p.zone} · ${human} · ${ATTRIBUTION_LABELS[p.attribution] || p.attribution}${esc}</p>
-    <p class="score" style="background:${scoreColor(p.score)}">Gravité : ${p.score.toFixed(2)} / 10</p>
+    <p class="score" style="background:${scoreColor(p.score)}">Gravité Europe : ${p.score.toFixed(2)} / 10</p>
+    <p class="score" style="background:${scoreColor(p.absolute_score)}">Gravité absolue : ${p.absolute_score.toFixed(2)} / 10</p>
     ${sources ? `<p class="meta">Sources : ${sources}</p>` : ""}
   </div>`;
 }

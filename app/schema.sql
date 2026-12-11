@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS incidents (
     attribution TEXT NOT NULL,
     raw_score REAL NOT NULL,
     score REAL NOT NULL,
+    raw_absolute_score REAL NOT NULL DEFAULT 0,
+    absolute_score REAL NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

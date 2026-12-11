@@ -19,7 +19,19 @@ def connect(db_path: Path | None = None) -> sqlite3.Connection:
 
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    _migrate(conn)
     conn.commit()
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Ajoute les colonnes manquantes sur les bases créées avant leur ajout."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(incidents)")}
+    for col in ("raw_absolute_score", "absolute_score"):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE incidents ADD COLUMN {col} REAL NOT NULL DEFAULT 0")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_incidents_abs_score ON incidents(absolute_score)"
+    )
 
 
 def ensure_db() -> sqlite3.Connection:

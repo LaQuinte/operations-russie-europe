@@ -43,6 +43,15 @@ class TestScoring:
         r = scoring.compute_score("nato_eu", 15, 20, True, ["article_4_otan"], "justice")
         assert r["raw_score"] == 10.0
 
+    def test_gravite_absolue(self):
+        massacre = scoring.compute_score("conflict", 458, 0, False, [], "officiel")
+        assert massacre["absolute_score"] == round(8.0 * 0.95, 2)
+        assert massacre["absolute_score"] == massacre["score"]
+        assassinat = scoring.compute_score("nato_eu", 1, 0, False, [], "justice")
+        assert assassinat["absolute_score"] < assassinat["score"]
+        cypher = scoring.compute_score("conflict", 0, 0, False, [], "justice")
+        assert cypher["raw_absolute_score"] == cypher["raw_score"]
+
     def test_multiplicateur_attribution(self):
         confirmed = scoring.compute_score("nato_eu", 2, 0, False, [], "justice")
         disputed = scoring.compute_score("nato_eu", 2, 0, False, [], "dispute")

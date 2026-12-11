@@ -61,7 +61,7 @@ def list_incidents(
     domain: str | None = None,
     country: str | None = None,
     attribution: str | None = None,
-    min_score: float | None = Query(default=None, ge=0, le=5),
+    min_score: float | None = Query(default=None, ge=0, le=10),
     since: str | None = None,
     until: str | None = None,
 ):
@@ -96,7 +96,7 @@ def incidents_geojson(
     domain: str | None = None,
     country: str | None = None,
     attribution: str | None = None,
-    min_score: float | None = Query(default=None, ge=0, le=5),
+    min_score: float | None = Query(default=None, ge=0, le=10),
     since: str | None = None,
     until: str | None = None,
 ):
@@ -126,6 +126,7 @@ def incidents_geojson(
                 "escalations": i["escalations"],
                 "attribution": i["attribution"],
                 "score": i["score"],
+                "absolute_score": i["absolute_score"],
             },
         }
         for i in incidents
@@ -157,6 +158,7 @@ def stats():
 def scoring_doc():
     return {
         "formula": "Score = min(10, 2 + W_zone + W_humain + W_escalade) × multiplicateur",
+        "formula_absolute": "Gravité absolue = min(10, 2 + W_humain + W_escalade) × multiplicateur (sans W_zone)",
         "zones": {k: v["weight"] for k, v in scoring.taxonomy.ZONES.items()},
         "human": {"aucun": 0, "blesses_ou_critique": 2, "deces": 4, "plus_de_10_deces": 6},
         "escalation_flags": scoring.taxonomy.ESCALATION_FLAGS,

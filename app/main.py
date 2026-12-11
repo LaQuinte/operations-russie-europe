@@ -11,12 +11,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import db, scoring, seed
+from .seed_data import SEED_INCIDENTS
 from .taxonomy import ATTRIBUTION_LEVELS, DOMAINS, METHODS
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     with db.ensure_db() as conn:
+        for incident in SEED_INCIDENTS:
+            seed.insert_incident(conn, incident)
         seed.rescore(conn)
         conn.commit()
     yield
@@ -175,6 +178,9 @@ def incidents_geojson(
                 "critical_damage": i["critical_damage"],
                 "escalations": i["escalations"],
                 "attribution": i["attribution"],
+                "actor": i["actor"],
+                "treaties": i["treaties"],
+                "trajectory": i["trajectory"],
                 "score": i["score"],
                 "absolute_score": i["absolute_score"],
                 "components": i["components"],

@@ -33,9 +33,9 @@ def insert_incident(conn, incident: dict) -> None:
         """
         INSERT INTO incidents (id, title, description, occurred_at, country, lat, lon,
                                domain, method, zone, dead, wounded, critical_damage,
-                               escalations, attribution, raw_score, score,
-                               raw_absolute_score, absolute_score)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                               escalations, attribution, actor, treaties, trajectory,
+                               raw_score, score, raw_absolute_score, absolute_score)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET title = excluded.title,
                                       description = excluded.description,
                                       occurred_at = excluded.occurred_at,
@@ -50,6 +50,9 @@ def insert_incident(conn, incident: dict) -> None:
                                       critical_damage = excluded.critical_damage,
                                       escalations = excluded.escalations,
                                       attribution = excluded.attribution,
+                                      actor = excluded.actor,
+                                      treaties = excluded.treaties,
+                                      trajectory = excluded.trajectory,
                                       raw_score = excluded.raw_score,
                                       score = excluded.score,
                                       raw_absolute_score = excluded.raw_absolute_score,
@@ -72,6 +75,9 @@ def insert_incident(conn, incident: dict) -> None:
             int(incident.get("critical_damage", False)),
             json.dumps(incident.get("escalations", [])),
             incident["attribution"],
+            incident.get("actor"),
+            json.dumps(incident.get("treaties", [])),
+            json.dumps(incident["trajectory"]) if incident.get("trajectory") else None,
             result["raw_score"],
             result["score"],
             result["raw_absolute_score"],

@@ -169,8 +169,31 @@ class TestRescoreEtMigration:
 
         db.init_schema(conn)
         cols = {r[1] for r in conn.execute("PRAGMA table_info(incidents)")}
-        assert {"raw_absolute_score", "absolute_score"} <= cols
+        assert {"raw_absolute_score", "absolute_score", "actor", "treaties", "trajectory"} <= cols
         conn.close()
+
+
+class TestLot2Donnees:
+    def test_jeu_seed_enrichi(self):
+        for incident in SEED_INCIDENTS:
+            assert isinstance(incident.get("actor"), str) and incident["actor"].strip()
+            assert isinstance(incident.get("treaties"), list)
+        assert sum(1 for i in SEED_INCIDENTS if i.get("trajectory")) >= 3
+
+    def test_champs_exposes_par_api(self, client):
+        data = client.get("/api/incidents").json()
+        mh17 = next(i for i in data["incidents"] if i["id"] == "mh17-2014")
+        assert "brigade" in mh17["actor"]
+        assert isinstance(mh17["treaties"], list) and len(mh17["treaties"]) >= 2
+        assert isinstance(mh17["trajectory"], list)
+        assert len(mh17["trajectory"][0]) == 2
+        nord_stream = next(i for i in data["incidents"] if i["id"] == "nord-stream-2022")
+        assert nord_stream["trajectory"] is None
+
+        geo = client.get("/api/incidents/geojson").json()
+        props = next(f["properties"] for f in geo["features"] if f["properties"]["id"] == "mh17-2014")
+        assert props["actor"] == mh17["actor"]
+        assert props["trajectory"] == mh17["trajectory"]
 
 
 class TestIngestion:

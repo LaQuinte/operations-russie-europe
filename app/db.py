@@ -29,6 +29,12 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for col in ("raw_absolute_score", "absolute_score"):
         if col not in cols:
             conn.execute(f"ALTER TABLE incidents ADD COLUMN {col} REAL NOT NULL DEFAULT 0")
+    if "actor" not in cols:
+        conn.execute("ALTER TABLE incidents ADD COLUMN actor TEXT")
+    if "treaties" not in cols:
+        conn.execute("ALTER TABLE incidents ADD COLUMN treaties TEXT NOT NULL DEFAULT '[]'")
+    if "trajectory" not in cols:
+        conn.execute("ALTER TABLE incidents ADD COLUMN trajectory TEXT")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_incidents_abs_score ON incidents(absolute_score)"
     )
@@ -43,5 +49,7 @@ def ensure_db() -> sqlite3.Connection:
 def row_to_incident(row: sqlite3.Row) -> dict:
     incident = dict(row)
     incident["escalations"] = json.loads(incident.get("escalations") or "[]")
+    incident["treaties"] = json.loads(incident.get("treaties") or "[]")
+    incident["trajectory"] = json.loads(incident["trajectory"]) if incident.get("trajectory") else None
     incident["critical_damage"] = bool(incident.get("critical_damage"))
     return incident

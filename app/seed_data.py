@@ -22,6 +22,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'GRU — unité 29155 (agents « Tchepiga » et « Michkine »)',
+        "treaties": ['Souveraineté territoriale tchèque', 'Convention de Vienne (relations diplomatiques)'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -50,6 +52,9 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "justice",
+        "actor": '53e brigade antiaérienne russe (JIT, La Haye)',
+        "treaties": ['Convention de Chicago (aviation civile)', 'Conventions de Genève'],
+        "trajectory": [[48.02, 38.76], [48.14, 38.63]],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -77,6 +82,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'APT28 / Fancy Bear (GRU, unité 26165)',
+        "treaties": ["Charte de l'ONU (art. 2§4, souveraineté numérique)"],
         "sources": [
             {
                 "publisher": "BBC News",
@@ -110,6 +117,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'GRU — unité 29155 (complot contre le Parlement)',
+        "treaties": ['Souveraineté du Monténégro', "Traité de l'Atlantique Nord (contexte d'adhésion)"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -138,6 +147,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'Sandworm (GRU, unité 74455)',
+        "treaties": ['Manuel de Tallinn 2.0', 'Normes ONU de comportement responsable des États'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -166,6 +177,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'GRU — unité 29155 (« Petrov » et « Boshirov »)',
+        "treaties": ["Convention sur l'interdiction des armes chimiques (OIAC)"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -193,6 +206,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "justice",
+        "actor": 'FSB — Département V (Vadim Krassikov)',
+        "treaties": ['CEDH art. 2 (droit à la vie)', 'Souveraineté allemande'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -220,6 +235,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": "FSB — unité d'intervention spécialisée (enquêtes Bellingcat/The Insider)",
+        "treaties": ["Convention sur l'interdiction des armes chimiques (OIAC)"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -248,6 +265,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'Forces spatiales russes (essai de missile ASAT)',
+        "treaties": ["Traité de l'espace de 1967"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -276,6 +295,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'GRU — unité 74455 (wiper AcidRain)',
+        "treaties": ["Traité de l'espace de 1967", 'Manuel de Tallinn 2.0'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -304,6 +325,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "dispute",
+        "actor": 'Opération sous-marine non identifiée (attribution disputée)',
+        "treaties": ['CNUDM (droit de la mer)'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -331,6 +354,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "faisceau_d_indices",
+        "actor": 'Navire NewStar (sabotage présumé, enquête finlandaise)',
+        "treaties": ['CNUDM', 'Souveraineté finlandaise'],
         "sources": [
             {
                 "publisher": "Atlantic Council",
@@ -359,6 +384,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": "Réseaux d'influence prorusses",
+        "treaties": ["Non-ingérence dans les affaires intérieures (Charte de l'ONU)"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -392,6 +419,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "faisceau_d_indices",
+        "actor": 'Navires suspectés (Yi Peng 3, Vezhen — enquêtes en cours)',
+        "treaties": ['CNUDM', 'Convention de Genève (câbles sous-marins)'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -420,6 +449,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'Guerre électronique russe (Baltique / Kaliningrad)',
+        "treaties": ['Convention de Chicago', 'Règlement des radiocommunications (UIT)'],
         "sources": [
             {
                 "publisher": "GPSJam",
@@ -448,6 +479,9 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": ["interception_armee", "article_4_otan"],
         "attribution": "officiel",
+        "actor": 'Forces armées russes (drones Geran)',
+        "treaties": ["Traité de l'Atlantique Nord (art. 4)", 'Souveraineté aérienne polonaise'],
+        "trajectory": [[51.8, 24.4], [51.52, 23.54]],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -481,6 +515,9 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": ["interception_armee", "article_4_otan"],
         "attribution": "officiel",
+        "actor": 'Forces aérospatiales russes (MiG-31)',
+        "treaties": ['Convention de Chicago', 'Souveraineté aérienne estonienne'],
+        "trajectory": [[59.9, 24.4], [59.83, 25.57]],
         "sources": [
             {
                 "publisher": "NATO",
@@ -514,6 +551,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": ["violation_traite"],
         "attribution": "officiel",
+        "actor": "FSB (agents d'enlèvement)",
+        "treaties": ['Souveraineté territoriale estonienne', "Charte de l'ONU (art. 2§4)"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -543,6 +582,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": "GRU (empoisonnement d'Emilian Gebrev)",
+        "treaties": ["Convention sur l'interdiction des armes chimiques (OIAC)"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -572,6 +613,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "faisceau_d_indices",
+        "actor": "APT28 et relais d'influence prorusses",
+        "treaties": ["Non-ingérence électorale (Charte de l'ONU)"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -601,6 +644,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'GRU (contamination résiduelle Novitchok)',
+        "treaties": ["Convention sur l'interdiction des armes chimiques (OIAC)"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -629,6 +674,8 @@ SEED_INCIDENTS = [
         "critical_damage": False,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'Forces terrestres russes (64e brigade de fusiliers motorisés)',
+        "treaties": ['Conventions de Genève (crimes de guerre)'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -658,6 +705,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "dispute",
+        "actor": 'Saboteurs présumés liés aux services russes',
+        "treaties": ['Sécurité des corridors TEN-T', 'Souveraineté allemande'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -692,6 +741,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'Sandworm (GRU, unité 74455)',
+        "treaties": ['Conventions de Genève (protection des civils)', 'Manuel de Tallinn 2.0'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -720,6 +771,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "faisceau_d_indices",
+        "actor": 'Réseau de sabotage recruté par le GRU',
+        "treaties": ['Souveraineté britannique', 'Convention de Vienne (relations diplomatiques)'],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -748,6 +801,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "faisceau_d_indices",
+        "actor": 'Cellule de sabotage recrutée par les services russes',
+        "treaties": ['Souveraineté lituanienne', "Sécurité de l'UE"],
         "sources": [
             {
                 "publisher": "Wikipedia",
@@ -777,6 +832,8 @@ SEED_INCIDENTS = [
         "critical_damage": True,
         "escalations": [],
         "attribution": "officiel",
+        "actor": 'Réseau de sabotage lié aux services russes',
+        "treaties": ['Souveraineté polonaise'],
         "sources": [
             {
                 "publisher": "Wikipedia",

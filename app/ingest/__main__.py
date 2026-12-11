@@ -18,7 +18,10 @@ def main() -> None:
 
     connector = SOURCES[args.source]
     query = args.query or connector.DEFAULT_QUERY
-    raws = connector.collect(args.timespan, args.max_records, query)
+    try:
+        raws = connector.collect(args.timespan, args.max_records, query)
+    except RuntimeError as error:
+        raise SystemExit(f"Ingestion interrompue : {error}")
 
     conn = db.ensure_db()
     inserted, skipped = base.stage_many(conn, raws)

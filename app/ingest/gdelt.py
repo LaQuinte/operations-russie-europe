@@ -7,6 +7,8 @@ validation humaine.
 """
 
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -38,8 +40,21 @@ def fetch(timespan: str = "7d", maxrecords: int = 50, query: str = DEFAULT_QUERY
         f"{API_URL}?{params}",
         headers={"User-Agent": "russie-operations-europe/0.1 (open data ingest)"},
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.loads(response.read().decode("utf-8")).get("articles", [])
+    attempts = 3
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.loads(response.read().decode("utf-8")).get("articles", [])
+        except urllib.error.HTTPError as error:
+            if error.code == 429 and attempt < attempts - 1:
+                wait = 10 * (attempt + 1)
+                print(f"GDELT rate-limite (429), nouvelle tentative dans {wait}s…")
+                time.sleep(wait)
+                continue
+            raise RuntimeError(
+                f"GDELT a répondu HTTP {error.code}. L'API est partagée et limitée : "
+                "réessayez dans quelques minutes, ou réduisez --max / resserrez --query."
+            ) from error
 
 
 def parse_seen_date(seendate: str | None) -> str | None:

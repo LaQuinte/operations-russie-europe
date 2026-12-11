@@ -333,6 +333,48 @@ class TestGdeltParsing:
         out = capsys.readouterr().out
         assert "1 nouveaux en attente" in out
 
+    def test_fetch_reapres_429(self, monkeypatch, capsys):
+        import io
+        import urllib.error
+        fixture = json.dumps({"articles": [
+            {"url": "https://example.org/ok", "title": "OK",
+             "seendate": "20261210T000000Z", "domain": "example.org"}
+        ]}).encode()
+        appels = {"n": 0}
+
+        def fake_urlopen(request, timeout=0):
+            appels["n"] += 1
+            if appels["n"] < 3:
+                raise urllib.error.HTTPError(request.full_url, 429, "Too Many Requests", None, None)
+            return io.BytesIO(fixture)
+
+        monkeypatch.setattr(gdelt.urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setattr(gdelt.time, "sleep", lambda s: None)
+        assert gdelt.fetch() == json.loads(fixture)["articles"]
+        assert appels["n"] == 3
+        assert "429" in capsys.readouterr().out
+
+    def test_fetch_echec_definitif_429(self, monkeypatch):
+        import urllib.error
+
+        def fake_urlopen(request, timeout=0):
+            raise urllib.error.HTTPError(request.full_url, 429, "Too Many Requests", None, None)
+
+        monkeypatch.setattr(gdelt.urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setattr(gdelt.time, "sleep", lambda s: None)
+        with pytest.raises(RuntimeError, match="429"):
+            gdelt.fetch()
+
+    def test_fetch_autre_erreur_http_pas_de_retry(self, monkeypatch):
+        import urllib.error
+
+        def fake_urlopen(request, timeout=0):
+            raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", None, None)
+
+        monkeypatch.setattr(gdelt.urllib.request, "urlopen", fake_urlopen)
+        with pytest.raises(RuntimeError, match="403"):
+            gdelt.fetch()
+
 
 class TestStagingErreurs:
     def test_validate_id_inconnu(self, client):

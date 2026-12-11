@@ -11,8 +11,12 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 from .base import RawIncident
+
+MAX_WAIT_S = 120
 
 API_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 
@@ -23,6 +27,22 @@ DEFAULT_QUERY = (
     '(europe OR baltic OR NATO OR poland OR estonia OR latvia OR lithuania '
     'OR finland OR germany OR france OR sweden OR denmark OR moldova) sourcelang:eng'
 )
+
+
+def retry_after_seconds(error: urllib.error.HTTPError) -> int | None:
+    """Lit le header Retry-After (secondes ou date HTTP), borné à MAX_WAIT_S."""
+    value = error.headers.get("Retry-After") if error.headers else None
+    if not value:
+        return None
+    value = value.strip()
+    if value.isdigit():
+        return min(int(value), MAX_WAIT_S)
+    try:
+        target = parsedate_to_datetime(value)
+        delta = (target - datetime.now(timezone.utc)).total_seconds()
+        return max(0, min(int(delta), MAX_WAIT_S))
+    except (TypeError, ValueError):
+        return None
 
 
 def fetch(timespan: str = "7d", maxrecords: int = 50, query: str = DEFAULT_QUERY) -> list[dict]:
@@ -47,7 +67,7 @@ def fetch(timespan: str = "7d", maxrecords: int = 50, query: str = DEFAULT_QUERY
                 return json.loads(response.read().decode("utf-8")).get("articles", [])
         except urllib.error.HTTPError as error:
             if error.code == 429 and attempt < attempts - 1:
-                wait = 10 * (attempt + 1)
+                wait = retry_after_seconds(error) or 10 * (attempt + 1)
                 print(f"GDELT rate-limite (429), nouvelle tentative dans {wait}s…")
                 time.sleep(wait)
                 continue

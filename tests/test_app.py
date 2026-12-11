@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 import json
 import sys
+import urllib.error
 import uuid
 
 import pytest
@@ -374,6 +375,36 @@ class TestGdeltParsing:
         monkeypatch.setattr(gdelt.urllib.request, "urlopen", fake_urlopen)
         with pytest.raises(RuntimeError, match="403"):
             gdelt.fetch()
+
+    def test_retry_after_en_secondes_est_respecte(self):
+        error = urllib.error.HTTPError(
+            "https://example.org", 429, "Too Many Requests",
+            hdrs={"Retry-After": "7"}, fp=None,
+        )
+        assert gdelt.retry_after_seconds(error) == 7
+
+    def test_retry_after_en_date_http(self):
+        from email.utils import format_datetime
+        from datetime import datetime, timedelta, timezone
+        dans_30s = format_datetime(datetime.now(timezone.utc) + timedelta(seconds=30))
+        error = urllib.error.HTTPError(
+            "https://example.org", 429, "Too Many Requests",
+            hdrs={"Retry-After": dans_30s}, fp=None,
+        )
+        wait = gdelt.retry_after_seconds(error)
+        assert wait is not None and 20 <= wait <= 30
+
+    def test_retry_after_absent_ou_invalide(self):
+        sans_header = urllib.error.HTTPError("https://example.org", 429, "x", hdrs={}, fp=None)
+        assert gdelt.retry_after_seconds(sans_header) is None
+        borne = urllib.error.HTTPError(
+            "https://example.org", 429, "x", hdrs={"Retry-After": "9999"}, fp=None,
+        )
+        assert gdelt.retry_after_seconds(borne) == 120
+        invalide = urllib.error.HTTPError(
+            "https://example.org", 429, "x", hdrs={"Retry-After": "pas-une-date"}, fp=None,
+        )
+        assert gdelt.retry_after_seconds(invalide) is None
 
 
 class TestStagingErreurs:

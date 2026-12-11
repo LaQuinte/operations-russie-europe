@@ -1,4 +1,6 @@
 from fastapi.testclient import TestClient
+import json
+import sys
 import uuid
 
 import pytest
@@ -228,3 +230,147 @@ class TestIngestion:
         assert client.post(f"/api/staging/{staging_id}/reject").status_code == 200
         row = client.get("/api/staging?status=rejected").json()["candidates"][0]
         assert row["id"] == staging_id and row["status"] == "rejected"
+
+
+class TestScoringPaliers:
+    def test_paliers_w_humain(self):
+        cas = [
+            ((0, 0, False), 0.0),
+            ((0, 3, False), 2.0),
+            ((0, 0, True), 2.0),
+            ((1, 0, False), 4.0),
+            ((10, 0, False), 4.0),
+            ((11, 0, False), 6.0),
+            ((500, 20, True), 6.0),
+        ]
+        for (dead, wounded, critical), attendu in cas:
+            assert scoring.w_humain(dead, wounded, critical) == attendu, (dead, wounded, critical)
+
+    def test_escalade_flag_inconnu(self):
+        with pytest.raises(ValueError):
+            scoring.compute_score("nato_eu", 0, 0, False, ["declaration_guerre"], "officiel")
+
+    def test_attribution_inconnue(self):
+        with pytest.raises(ValueError):
+            scoring.compute_score("nato_eu", 0, 0, False, [], "on_dit_que")
+
+    def test_ordre_multiplicateurs(self):
+        def score(attr):
+            return scoring.compute_score("nato_eu", 1, 0, False, [], attr)["score"]
+        assert score("justice") > score("officiel") > score("faisceau_d_indices") > score("dispute")
+
+    def test_escalade_compte_une_seule_fois(self):
+        un_flag = scoring.compute_score("conflict", 0, 0, False, ["article_4_otan"], "justice")
+        trois_flags = scoring.compute_score(
+            "conflict", 0, 0, False,
+            ["article_4_otan", "interception_armee", "violation_traite"], "justice",
+        )
+        assert trois_flags["raw_score"] == un_flag["raw_score"]
+
+
+class TestTaxonomie:
+    def test_methode_rattachee_a_un_domaine(self):
+        from app import taxonomy
+        for domain, methods in taxonomy.METHODS.items():
+            assert domain in taxonomy.DOMAINS, domain
+            assert methods, f"aucune méthode pour {domain}"
+        tous = {m for methods in taxonomy.METHODS.values() for m in methods}
+        assert len(tous) == sum(len(v) for v in taxonomy.METHODS.values()), "méthode dupliquée entre domaines"
+
+    def test_zones_et_attributions_completes(self):
+        from app import taxonomy
+        for zone in taxonomy.ZONES.values():
+            assert "weight" in zone and "label" in zone
+        for attr in taxonomy.ATTRIBUTION_LEVELS.values():
+            assert 0 < attr["multiplier"] <= 1.0 and "label" in attr
+
+
+class TestGdeltParsing:
+    def test_parse_seen_date_invalide(self):
+        assert gdelt.parse_seen_date(None) is None
+        assert gdelt.parse_seen_date("") is None
+        assert gdelt.parse_seen_date("garbage") is None
+        assert gdelt.parse_seen_date("20260115T093000Z") == "2026-01-15"
+
+    def test_to_raw_sans_date(self):
+        raw = gdelt.to_raw({"url": "https://example.org/a", "title": "T"})
+        assert raw.published_at is None
+        assert raw.title == "T"
+
+    def test_fetch_sans_reseau(self, monkeypatch):
+        import io
+        fixture = json.dumps({"articles": [
+            {"url": "https://example.org/x", "title": "X",
+             "seendate": "20261210T000000Z", "domain": "example.org"}
+        ]}).encode()
+        class FakeResponse(io.BytesIO):
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+        captured = {}
+        def fake_urlopen(request, timeout=0):
+            captured["url"] = request.full_url
+            return FakeResponse(fixture)
+        monkeypatch.setattr(gdelt.urllib.request, "urlopen", fake_urlopen)
+        raws = gdelt.collect(timespan="3d", maxrecords=10)
+        assert len(raws) == 1
+        assert raws[0].published_at == "2026-12-10"
+        assert "timespan=3d" in captured["url"]
+
+    def test_cli_ingestion(self, tmp_path, monkeypatch, capsys):
+        from app.ingest import __main__ as cli
+        monkeypatch.setattr(sys, "argv", ["ingest", "--source", "gdelt"])
+        monkeypatch.setattr(db, "DB_PATH", tmp_path / "cli.db")
+        monkeypatch.setattr(
+            cli.gdelt, "collect",
+            lambda *a, **k: [gdelt.to_raw({
+                "url": "https://example.org/cli-test", "title": "CLI test",
+                "seendate": "20261209T000000Z", "domain": "example.org",
+            })],
+        )
+        cli.main()
+        out = capsys.readouterr().out
+        assert "1 nouveaux en attente" in out
+
+
+class TestStagingErreurs:
+    def test_validate_id_inconnu(self, client):
+        assert client.post(
+            "/api/staging/999999/validate",
+            json={"domain": "CYBER", "method": "FIMI", "zone": "nato_eu"},
+        ).status_code == 404
+        assert client.post("/api/staging/999999/reject").status_code == 404
+
+    def test_list_staging_statut_inconnu(self, client):
+        assert client.get("/api/staging?status=bizarre").status_code == 400
+
+    def test_validate_sans_date_requiert_occurred_at(self, client):
+        with db.ensure_db() as conn:
+            raw = gdelt.to_raw({"url": "https://example.org/sans-date", "title": "Sans date"})
+            base.stage(conn, raw)
+            conn.commit()
+            staging_id = conn.execute(
+                "SELECT id FROM staging_incidents WHERE dedup_hash = ?", (raw.dedup_hash,)
+            ).fetchone()[0]
+        res = client.post(
+            f"/api/staging/{staging_id}/validate",
+            json={"domain": "INFORMATION", "method": "FIMI", "zone": "nato_eu"},
+        )
+        assert res.status_code == 422
+
+    def test_validate_escalade_inconnue(self, client):
+        with db.ensure_db() as conn:
+            raw = gdelt.to_raw({"url": "https://example.org/esc", "title": "Esc",
+                                "seendate": "20261201T000000Z"})
+            base.stage(conn, raw)
+            conn.commit()
+            staging_id = conn.execute(
+                "SELECT id FROM staging_incidents WHERE dedup_hash = ?", (raw.dedup_hash,)
+            ).fetchone()[0]
+        res = client.post(
+            f"/api/staging/{staging_id}/validate",
+            json={"domain": "CYBER", "method": "FIMI", "zone": "nato_eu",
+                  "escalations": ["mauvais_flag"]},
+        )
+        assert res.status_code == 400

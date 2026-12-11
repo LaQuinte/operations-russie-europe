@@ -232,17 +232,19 @@ def list_staging(status: str = "pending"):
 
 @app.post("/api/staging/{staging_id}/validate")
 def validate_staging(staging_id: int, body: ValidateBody):
-    if body.domain not in DOMAINS:
-        raise HTTPException(400, f"Domaine inconnu : {body.domain}")
-    if body.domain not in METHODS or body.method not in METHODS[body.domain]:
-        raise HTTPException(400, f"Méthode inconnue pour {body.domain} : {body.method}")
-    if body.zone not in scoring.taxonomy.ZONES:
-        raise HTTPException(400, f"Zone inconnue : {body.zone}")
-    if body.attribution not in ATTRIBUTION_LEVELS:
-        raise HTTPException(400, f"Attribution inconnue : {body.attribution}")
-
     with db.ensure_db() as conn:
         row = _get_staging(conn, staging_id)
+        if body.domain not in DOMAINS:
+            raise HTTPException(400, f"Domaine inconnu : {body.domain}")
+        if body.domain not in METHODS or body.method not in METHODS[body.domain]:
+            raise HTTPException(400, f"Méthode inconnue pour {body.domain} : {body.method}")
+        if body.zone not in scoring.taxonomy.ZONES:
+            raise HTTPException(400, f"Zone inconnue : {body.zone}")
+        if body.attribution not in ATTRIBUTION_LEVELS:
+            raise HTTPException(400, f"Attribution inconnue : {body.attribution}")
+        unknown_escalations = set(body.escalations) - set(scoring.taxonomy.ESCALATION_FLAGS)
+        if unknown_escalations:
+            raise HTTPException(400, f"Flags d'escalade inconnus : {sorted(unknown_escalations)}")
         if row["status"] != "pending":
             raise HTTPException(409, f"Candidat déjà traité ({row['status']})")
 

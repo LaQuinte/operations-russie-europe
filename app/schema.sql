@@ -37,6 +37,26 @@ CREATE TABLE IF NOT EXISTS incident_sources (
     PRIMARY KEY (incident_id, source_id)
 );
 
+CREATE TABLE IF NOT EXISTS staging_incidents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dedup_hash TEXT NOT NULL UNIQUE,
+    connector TEXT NOT NULL,
+    external_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    occurred_at TEXT,
+    country TEXT,
+    source_url TEXT NOT NULL,
+    source_publisher TEXT,
+    payload TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'validated', 'rejected')),
+    incident_id TEXT REFERENCES incidents(id),
+    ingested_at TEXT NOT NULL DEFAULT (datetime('now')),
+    decided_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_staging_status ON staging_incidents(status);
+
 CREATE INDEX IF NOT EXISTS idx_incidents_occurred ON incidents(occurred_at);
 CREATE INDEX IF NOT EXISTS idx_incidents_domain ON incidents(domain);
 CREATE INDEX IF NOT EXISTS idx_incidents_score ON incidents(score);

@@ -1,7 +1,10 @@
 from fastapi.testclient import TestClient
+import uuid
+
 import pytest
 
 from app import db, scoring, seed
+from app.ingest import base, gdelt
 from app.main import app
 from app.seed import insert_incident
 from app.seed_data import SEED_INCIDENTS
@@ -138,3 +141,90 @@ class TestRescoreEtMigration:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(incidents)")}
         assert {"raw_absolute_score", "absolute_score"} <= cols
         conn.close()
+
+
+class TestIngestion:
+    ARTICLES = [
+        {
+            "url": "https://example.org/sabotage-baltique",
+            "title": "New damage to undersea cable in the Baltic Sea suspected",
+            "seendate": "20261128T143000Z",
+            "domain": "example.org",
+            "language": "eng",
+            "sourcecountry": "FR",
+        }
+    ]
+
+    def test_gdelt_mapping(self):
+        raw = gdelt.to_raw(self.ARTICLES[0])
+        assert raw.connector == "gdelt"
+        assert raw.published_at == "2026-11-28"
+        assert raw.publisher == "example.org"
+        assert raw.dedup_hash.startswith("") and len(raw.dedup_hash) == 64
+
+    def test_dedup_staging(self, tmp_path):
+        conn = db.connect(tmp_path / "staging.db")
+        db.init_schema(conn)
+        raw = gdelt.to_raw(self.ARTICLES[0])
+        assert base.stage(conn, raw) is True
+        assert base.stage(conn, raw) is False
+        count = conn.execute("SELECT COUNT(*) FROM staging_incidents").fetchone()[0]
+        assert count == 1
+        conn.close()
+
+    def _stage_candidate(self, conn):
+        article = {**self.ARTICLES[0], "url": f"{self.ARTICLES[0]['url']}?{uuid.uuid4()}"}
+        raw = gdelt.to_raw(article)
+        base.stage(conn, raw)
+        conn.commit()
+        return conn.execute(
+            "SELECT id FROM staging_incidents WHERE dedup_hash = ?", (raw.dedup_hash,)
+        ).fetchone()[0]
+
+    def test_validate_promote_en_incident(self, client):
+        with db.ensure_db() as conn:
+            staging_id = self._stage_candidate(conn)
+        res = client.post(
+            f"/api/staging/{staging_id}/validate",
+            json={
+                "domain": "MARITIME_INFRA",
+                "method": "COUPURE_CABLE",
+                "zone": "nato_eu",
+                "critical_damage": True,
+                "country": "Suède",
+                "lat": 55.9,
+                "lon": 19.5,
+            },
+        )
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert body["status"] == "validated"
+        assert body["score"] > 0
+
+        incidents = client.get("/api/incidents").json()["incidents"]
+        promoted = next(i for i in incidents if i["id"] == body["incident_id"])
+        assert promoted["domain"] == "MARITIME_INFRA"
+        assert promoted["sources"][0]["url"].startswith(self.ARTICLES[0]["url"])
+
+    def test_validate_sans_domaine_rejete(self, client):
+        with db.ensure_db() as conn:
+            staging_id = self._stage_candidate(conn)
+        res = client.post(
+            f"/api/staging/{staging_id}/validate",
+            json={"domain": "INEXISTANT", "method": "FIMI", "zone": "nato_eu"},
+        )
+        assert res.status_code == 400
+
+    def test_validate_deux_fois_conflit(self, client):
+        with db.ensure_db() as conn:
+            staging_id = self._stage_candidate(conn)
+        payload = {"domain": "INFORMATION", "method": "FIMI", "zone": "nato_eu"}
+        assert client.post(f"/api/staging/{staging_id}/validate", json=payload).status_code == 200
+        assert client.post(f"/api/staging/{staging_id}/validate", json=payload).status_code == 409
+
+    def test_reject(self, client):
+        with db.ensure_db() as conn:
+            staging_id = self._stage_candidate(conn)
+        assert client.post(f"/api/staging/{staging_id}/reject").status_code == 200
+        row = client.get("/api/staging?status=rejected").json()["candidates"][0]
+        assert row["id"] == staging_id and row["status"] == "rejected"

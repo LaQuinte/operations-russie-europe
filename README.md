@@ -89,6 +89,37 @@ sur : Wikipedia (pages vérifiées), BBC, Euronews, NATO.int, GPSJam, AP, IISS,
 EUvsDisinfo. Les enrichissements prévus : ACLED, CERT-EU, EUvsDisinfo en batch,
 données AIS.
 
+## Ingestion automatisée
+
+Les connecteurs transforment des données tierces en **candidats** (`staging_incidents`,
+statut `pending`), jamais directement dans la base publique : un humain fixe le
+domaine, la méthode, la zone et l'attribution avant promotion.
+
+```
+# Collecter les candidats (GDELT, sans clé ni compte)
+python -m app.ingest --source gdelt --timespan 7d --max 50
+
+# Revoir la file (ou via GET /api/staging)
+sqlite3 data/app.db "SELECT id, title, source_url FROM staging_incidents WHERE status='pending'"
+
+# Valider avec la taxonomie (POST) ou rejeter
+curl -X POST localhost:8000/api/staging/12/validate \
+  -H 'Content-Type: application/json' \
+  -d '{"domain":"MARITIME_INFRA","method":"COUPURE_CABLE","zone":"nato_eu","lat":55.9,"lon":19.5}'
+curl -X POST localhost:8000/api/staging/13/reject
+```
+
+- **GDELT DOC 2.0** (`app/ingest/gdelt.py`) : index mondial d'articles de presse,
+  requête par défaut centrée Russie × actions hybrides × Europe. Personnalisable
+  via `--query`. Un article est un *lead*, pas un incident : la validation est
+  obligatoire.
+- **Déduplication** : hash `connecteur:identifiant externe` unique en base ;
+  relancer l'ingestion est idempotent.
+- **Traçabilité** : le candidat conserve l'URL source, l'éditeur et la charge
+  utile brute (JSON `payload`), même après rejet.
+- Connecteurs prévus ensuite (nécessitent un compte) : ACLED (clé API gratuite),
+  EUvsDisinfo (serveur MCP sur demande), GPSJam (données ADS-B).
+
 ## Feuille de route
 
 1. Migration SQLite → PostgreSQL/PostGIS (le schéma est prêt pour PostGIS).

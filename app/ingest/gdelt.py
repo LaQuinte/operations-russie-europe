@@ -1,0 +1,67 @@
+"""Connecteur GDELT DOC 2.0 (api.gdeltproject.org, sans clé ni compte).
+
+Interroge l'index mondial d'articles de presse sur nos mots-clés et stage
+chaque article comme candidat brut (lead) à valider. Un article n'est pas
+un incident : le domaine, la méthode et l'attribution sont fixés à la
+validation humaine.
+"""
+
+import json
+import urllib.parse
+import urllib.request
+
+from .base import RawIncident
+
+API_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
+
+DEFAULT_QUERY = (
+    '(russia OR kremlin OR "russian forces") '
+    '(sabotage OR arson OR poisoning OR jamming OR "airspace violation" '
+    'OR cyberattack OR "undersea cable" OR "drone incursion") '
+    '(europe OR baltic OR NATO OR poland OR estonia OR latvia OR lithuania '
+    'OR finland OR germany OR france OR sweden OR denmark OR moldova) sourcelang:eng'
+)
+
+
+def fetch(timespan: str = "7d", maxrecords: int = 50, query: str = DEFAULT_QUERY) -> list[dict]:
+    params = urllib.parse.urlencode(
+        {
+            "query": query,
+            "mode": "artlist",
+            "format": "json",
+            "timespan": timespan,
+            "maxrecords": min(maxrecords, 250),
+            "sort": "datedesc",
+        }
+    )
+    request = urllib.request.Request(
+        f"{API_URL}?{params}",
+        headers={"User-Agent": "russie-operations-europe/0.1 (open data ingest)"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.loads(response.read().decode("utf-8")).get("articles", [])
+
+
+def parse_seen_date(seendate: str | None) -> str | None:
+    """'20261201T120000Z' -> '2026-12-01'."""
+    if not seendate or len(seendate) < 8 or not seendate[:8].isdigit():
+        return None
+    d = seendate[:8]
+    return f"{d[:4]}-{d[4:6]}-{d[6:8]}"
+
+
+def to_raw(article: dict) -> RawIncident:
+    url = article["url"]
+    return RawIncident(
+        connector="gdelt",
+        external_id=url,
+        title=article.get("title") or url,
+        url=url,
+        publisher=article.get("domain"),
+        published_at=parse_seen_date(article.get("seendate")),
+        payload=article,
+    )
+
+
+def collect(timespan: str = "7d", maxrecords: int = 50, query: str = DEFAULT_QUERY) -> list[RawIncident]:
+    return [to_raw(article) for article in fetch(timespan, maxrecords, query)]

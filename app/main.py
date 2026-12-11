@@ -1,5 +1,6 @@
 """API FastAPI : incidents, GeoJSON et statistiques agrégées."""
 
+import json
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from . import db, scoring, seed
 from .taxonomy import ATTRIBUTION_LEVELS, DOMAINS, METHODS
@@ -177,6 +179,129 @@ def scoring_doc():
         },
         "max_score": scoring.taxonomy.MAX_SCORE,
     }
+
+
+class ValidateBody(BaseModel):
+    """Champs fixés par le validateur lors de la promotion d'un candidat."""
+
+    domain: str
+    method: str
+    zone: str
+    attribution: str = "dispute"
+    title: str | None = None
+    description: str | None = None
+    occurred_at: str | None = None
+    country: str | None = None
+    lat: float | None = None
+    lon: float | None = None
+    dead: int = 0
+    wounded: int = 0
+    critical_damage: bool = False
+    escalations: list[str] = []
+
+
+def _get_staging(conn: sqlite3.Connection, staging_id: int) -> sqlite3.Row:
+    row = conn.execute(
+        "SELECT * FROM staging_incidents WHERE id = ?", (staging_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, f"Candidat de staging inconnu : {staging_id}")
+    return row
+
+
+@app.get("/api/staging")
+def list_staging(status: str = "pending"):
+    if status not in ("pending", "validated", "rejected"):
+        raise HTTPException(400, f"Statut inconnu : {status}")
+    with db.ensure_db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM staging_incidents WHERE status = ? ORDER BY ingested_at DESC",
+            (status,),
+        ).fetchall()
+    return {
+        "count": len(rows),
+        "candidates": [
+            {
+                **dict(r),
+                "payload": json.loads(r["payload"] or "{}"),
+            }
+            for r in rows
+        ],
+    }
+
+
+@app.post("/api/staging/{staging_id}/validate")
+def validate_staging(staging_id: int, body: ValidateBody):
+    if body.domain not in DOMAINS:
+        raise HTTPException(400, f"Domaine inconnu : {body.domain}")
+    if body.domain not in METHODS or body.method not in METHODS[body.domain]:
+        raise HTTPException(400, f"Méthode inconnue pour {body.domain} : {body.method}")
+    if body.zone not in scoring.taxonomy.ZONES:
+        raise HTTPException(400, f"Zone inconnue : {body.zone}")
+    if body.attribution not in ATTRIBUTION_LEVELS:
+        raise HTTPException(400, f"Attribution inconnue : {body.attribution}")
+
+    with db.ensure_db() as conn:
+        row = _get_staging(conn, staging_id)
+        if row["status"] != "pending":
+            raise HTTPException(409, f"Candidat déjà traité ({row['status']})")
+
+        payload = json.loads(row["payload"] or "{}")
+        incident = {
+            "id": f"stg-{row['dedup_hash'][:12]}",
+            "title": body.title or row["title"],
+            "description": body.description or row["description"] or payload.get("title", ""),
+            "occurred_at": body.occurred_at or row["occurred_at"],
+            "country": body.country or row["country"] or "",
+            "lat": body.lat,
+            "lon": body.lon,
+            "domain": body.domain,
+            "method": body.method,
+            "zone": body.zone,
+            "dead": body.dead,
+            "wounded": body.wounded,
+            "critical_damage": body.critical_damage,
+            "escalations": body.escalations,
+            "attribution": body.attribution,
+            "sources": [
+                {
+                    "publisher": row["source_publisher"] or row["connector"],
+                    "title": row["title"],
+                    "url": row["source_url"],
+                }
+            ],
+        }
+        if not incident["occurred_at"]:
+            raise HTTPException(422, "occurred_at requis (absent de la source brute)")
+        seed.insert_incident(conn, incident)
+        scores = conn.execute(
+            "SELECT score, absolute_score FROM incidents WHERE id = ?", (incident["id"],)
+        ).fetchone()
+        conn.execute(
+            """UPDATE staging_incidents SET status = 'validated', incident_id = ?,
+               decided_at = datetime('now') WHERE id = ?""",
+            (incident["id"], staging_id),
+        )
+        conn.commit()
+    return {
+        "status": "validated",
+        "incident_id": incident["id"],
+        "score": scores["score"],
+        "absolute_score": scores["absolute_score"],
+    }
+
+
+@app.post("/api/staging/{staging_id}/reject")
+def reject_staging(staging_id: int):
+    with db.ensure_db() as conn:
+        _get_staging(conn, staging_id)
+        conn.execute(
+            """UPDATE staging_incidents SET status = 'rejected',
+               decided_at = datetime('now') WHERE id = ?""",
+            (staging_id,),
+        )
+        conn.commit()
+    return {"status": "rejected"}
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

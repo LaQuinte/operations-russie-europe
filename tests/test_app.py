@@ -69,6 +69,11 @@ class TestScoring:
 
 
 class TestApi:
+    def test_no_cache_sur_le_front(self, client):
+        for path in ("/", "/static/app.js", "/static/style.css"):
+            response = client.get(path)
+            assert response.headers["cache-control"] == "no-cache", path
+
     def test_list(self, client):
         data = client.get("/api/incidents").json()
         assert data["count"] >= 17

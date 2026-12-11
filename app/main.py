@@ -30,6 +30,17 @@ app = FastAPI(title="Opérations de la Russie en Europe", version="0.1.0", lifes
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 
+@app.middleware("http")
+async def no_cache_static(request, call_next):
+    """Force la revalidation de l'app et des assets (etags) : évite les mélanges
+    de versions entre index.html et app.js mis en cache par le navigateur."""
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.startswith("/static"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.get("/")
 def index():
     return FileResponse(STATIC_DIR / "index.html")

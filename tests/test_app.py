@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 import pytest
 
-from app import db, scoring
+from app import db, scoring, seed
 from app.main import app
 from app.seed import insert_incident
 from app.seed_data import SEED_INCIDENTS
@@ -68,6 +68,8 @@ class TestApi:
         assert data["count"] >= 17
         assert all("sources" in i for i in data["incidents"])
         assert all(len(i["sources"]) >= 1 for i in data["incidents"])
+        assert all(i["score"] > 0 for i in data["incidents"])
+        assert all(i["absolute_score"] > 0 for i in data["incidents"])
 
     def test_geojson(self, client):
         data = client.get("/api/incidents/geojson").json()
@@ -95,3 +97,44 @@ class TestApi:
     def test_scoring_doc(self, client):
         data = client.get("/api/scoring").json()
         assert data["max_score"] == 10
+
+
+class TestRescoreEtMigration:
+    def test_rescore_repare_une_base_perimee(self, tmp_path):
+        conn = db.connect(tmp_path / "stale.db")
+        db.init_schema(conn)
+        bucha = next(i for i in SEED_INCIDENTS if i["id"] == "bucha-2022")
+        insert_incident(conn, bucha)
+        conn.execute(
+            "UPDATE incidents SET score = 0, absolute_score = 0, raw_score = 0, raw_absolute_score = 0"
+        )
+        conn.commit()
+
+        seed.rescore(conn)
+        conn.commit()
+        row = conn.execute(
+            "SELECT score, absolute_score FROM incidents WHERE id = 'bucha-2022'"
+        ).fetchone()
+        attendu = round(8.0 * 0.95, 2)
+        assert row["score"] == attendu
+        assert row["absolute_score"] == attendu
+        conn.close()
+
+    def test_migration_ajoute_les_colonnes_sur_une_ancienne_base(self, tmp_path):
+        conn = db.connect(tmp_path / "old.db")
+        conn.execute(
+            """
+            CREATE TABLE incidents (
+                id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
+                occurred_at TEXT NOT NULL, country TEXT NOT NULL, domain TEXT NOT NULL,
+                method TEXT NOT NULL, zone TEXT NOT NULL, attribution TEXT NOT NULL,
+                raw_score REAL NOT NULL, score REAL NOT NULL
+            )
+            """
+        )
+        conn.commit()
+
+        db.init_schema(conn)
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(incidents)")}
+        assert {"raw_absolute_score", "absolute_score"} <= cols
+        conn.close()

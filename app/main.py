@@ -1,16 +1,26 @@
 """API FastAPI : incidents, GeoJSON et statistiques agrégées."""
 
 import sqlite3
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, scoring
+from . import db, scoring, seed
 from .taxonomy import ATTRIBUTION_LEVELS, DOMAINS, METHODS
 
-app = FastAPI(title="Opérations de la Russie en Europe", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with db.ensure_db() as conn:
+        seed.rescore(conn)
+        conn.commit()
+    yield
+
+
+app = FastAPI(title="Opérations de la Russie en Europe", version="0.1.0", lifespan=lifespan)
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
